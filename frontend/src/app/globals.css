@@ -1,0 +1,393 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  /* Neutrals (Tally / Notion-inspired editorial warmth — Light & Dark via light-dark()) */
+  --color-bg-page: light-dark(#ffffff, #0e0e10);
+  --color-bg-surface: light-dark(#fefefe, #16161a);
+  --color-bg-subtle: light-dark(#f7f7f6, #1d1d22);
+  --color-bg-pill: light-dark(#eaeaea, #26262c);
+  --color-chrome-bg: light-dark(#fafafa, #1b1b20);
+  --color-chrome-dot: light-dark(#dfdfde, #3a3a44);
+  --color-text-heading: light-dark(#000000, #f5f5f4);
+  --color-text-primary: light-dark(#37352f, #d6d5d0);
+  --color-text-secondary: light-dark(#45433e, #b8b7b1);
+  --color-text-muted: light-dark(#5f5e5a, #9c9b95);
+  --color-text-quote: light-dark(#777672, #908f89);
+  --color-border-hairline: light-dark(rgba(55, 53, 47, 0.09), rgba(255, 255, 255, 0.1));
+  --color-border-subtle: light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.12));
+  --color-hover-ghost: light-dark(rgba(0, 0, 0, 0.04), rgba(255, 255, 255, 0.07));
+
+  /* 2-Accent System: Deep Indigo (Action) + Vibrant Coral-Orange (Brand Personality) */
+  --color-cta-solid: #4338ca;
+  --color-cta-hover: #3730a3;
+  --color-cta-text: #ffffff;
+  --color-cta-tint: light-dark(#eef2ff, rgba(99, 102, 241, 0.18));
+  --color-cta-tint-text: light-dark(#4338ca, #a5b4fc);
+
+  --color-brand-accent: light-dark(#ff4d1a, #ff6b42);
+  --color-brand-accent-text: light-dark(#c2360e, #ff8a65);
+  --color-brand-amber: light-dark(#f59e0b, #fbbf24);
+  --color-brand-ring-outer: light-dark(rgba(255, 77, 26, 0.34), rgba(255, 107, 66, 0.28));
+  --color-brand-tint: light-dark(rgba(255, 77, 26, 0.1), rgba(255, 107, 66, 0.16));
+
+  /* Status tokens */
+  --color-success-text: light-dark(#047857, #34d399);
+  --color-success-tint: light-dark(#ecfdf5, rgba(16, 185, 129, 0.16));
+
+  /* Illustration tokens (so every SVG & micro-artifact reflects Light & Dark Mode) */
+  --illus-chassis: light-dark(#18181b, #26262e);
+  --illus-chassis-stroke: light-dark(#111111, #464652);
+  --illus-base: light-dark(#f4f4f2, #2b2b33);
+  --illus-base-notch: light-dark(#e4e4e1, #3b3b46);
+  --illus-screen-bg: light-dark(#ffffff, #131317);
+  --illus-ink: light-dark(#18181b, #ededeb);
+  --illus-ink-muted: light-dark(#5f5e5a, #9e9d97);
+  --illus-surface: light-dark(#faf9f7, #1c1c22);
+  --illus-card-bg: light-dark(#ffffff, #18181d);
+  --illus-dot-grid: light-dark(rgba(55, 53, 47, 0.14), rgba(255, 255, 255, 0.12));
+
+  /* Authentic GitHub Contribution Heatmap 5-step ramp (Light & Dark) */
+  --gh-0: light-dark(#ebedf0, #21262d);
+  --gh-1: light-dark(#9be9a8, #0e4429);
+  --gh-2: light-dark(#40c463, #006d32);
+  --gh-3: light-dark(#30a14e, #26a641);
+  --gh-4: light-dark(#216e39, #39d353);
+
+  /* Motion tokens (transitions.dev + emil-design-eng) */
+  --duration-quick: 150ms;
+  --duration-fast: 250ms;
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* transitions-dev: sliding tabs */
+  --tabs-dur: 250ms;
+  --tabs-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --tabs-text-muted: light-dark(rgba(55, 53, 47, 0.72), rgba(214, 213, 208, 0.72));
+  --tabs-text-active: light-dark(#000000, #ffffff);
+  --tabs-bar-bg: light-dark(#f1f1ef, #232329);
+  --tabs-pill-bg: light-dark(#ffffff, #34343d);
+
+  /* transitions-dev: accordion */
+  --acc-expand: 250ms;
+  --acc-collapse: 250ms;
+  --acc-chevron: 250ms;
+  --acc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-wordmark: var(--font-wordmark), Georgia, serif;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Signature Tally multi-layer elevation cards */
+.bp-card {
+  background: var(--color-bg-surface);
+  border-radius: 10px;
+  box-shadow:
+    0px 1px 1px light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.45)),
+    0px 0px 0px 1px light-dark(rgba(61, 59, 53, 0.16), rgba(255, 255, 255, 0.11)),
+    0px 3px 9px light-dark(rgba(61, 59, 53, 0.08), rgba(0, 0, 0, 0.35)),
+    0px 2px 5px light-dark(rgba(61, 59, 53, 0.08), rgba(0, 0, 0, 0.25));
+}
+
+.bp-card-featured {
+  background: var(--color-bg-surface);
+  border-radius: 10px;
+  box-shadow:
+    0px 0px 0px 2px var(--color-brand-accent),
+    0px 0px 0px 4px var(--color-brand-ring-outer),
+    0px 6px 20px light-dark(rgba(61, 59, 53, 0.06), rgba(0, 0, 0, 0.45));
+}
+
+.bp-browser {
+  background: var(--color-bg-surface);
+  border-radius: 10px;
+  border: 1px solid light-dark(rgba(55, 53, 47, 0.12), rgba(255, 255, 255, 0.12));
+  box-shadow: 0px 3px 12px light-dark(rgba(0, 0, 0, 0.09), rgba(0, 0, 0, 0.45));
+}
+
+.bp-gradient-title {
+  background-image: linear-gradient(
+    to right in oklab,
+    var(--color-brand-accent) 0%,
+    var(--color-brand-amber) 75%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Global tactile 3D beveled button system */
+.bp-btn,
+.bp-btn-primary,
+.bp-btn-dark,
+.bp-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 11px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    filter var(--duration-quick) var(--ease-smooth-out),
+    box-shadow var(--duration-quick) var(--ease-smooth-out),
+    transform var(--duration-quick) var(--ease-smooth-out);
+}
+.bp-btn:focus-visible,
+.bp-btn-primary:focus-visible,
+.bp-btn-dark:focus-visible,
+.bp-btn-secondary:focus-visible {
+  outline: 2px solid var(--color-cta-solid);
+  outline-offset: 2px;
+}
+.bp-btn:disabled,
+.bp-btn-primary:disabled,
+.bp-btn-dark:disabled,
+.bp-btn-secondary:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.bp-btn-primary {
+  border: 1px solid #3126a8;
+  background-image: linear-gradient(180deg, #5b51eb 0%, #4338ca 100%);
+  color: var(--color-cta-text);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.16);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.34),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.22),
+    0 1px 2px rgba(0, 0, 0, 0.14),
+    0 4px 12px -2px rgba(67, 56, 202, 0.36);
+}
+.bp-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.4),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.22),
+    0 2px 4px rgba(0, 0, 0, 0.16),
+    0 6px 16px -2px rgba(67, 56, 202, 0.42);
+}
+.bp-btn-primary:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+  box-shadow:
+    inset 0 1.5px 2px rgba(0, 0, 0, 0.22),
+    inset 0 -0.5px 0 rgba(0, 0, 0, 0.2),
+    0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.bp-btn-dark {
+  border: 1px solid light-dark(#09090b, rgba(255, 255, 255, 0.18));
+  background-image: light-dark(
+    linear-gradient(180deg, #323236 0%, #141416 100%),
+    linear-gradient(180deg, #3a3a42 0%, #24242a 100%)
+  );
+  color: #ffffff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.24);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.24),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.45),
+    0 1px 2px rgba(0, 0, 0, 0.16),
+    0 4px 10px -2px rgba(0, 0, 0, 0.28);
+}
+.bp-btn-dark:hover:not(:disabled) {
+  filter: brightness(1.1);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.3),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.45),
+    0 2px 4px rgba(0, 0, 0, 0.18),
+    0 6px 14px -2px rgba(0, 0, 0, 0.34);
+}
+.bp-btn-dark:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+  box-shadow:
+    inset 0 1.5px 2px rgba(0, 0, 0, 0.35),
+    inset 0 -0.5px 0 rgba(0, 0, 0, 0.35),
+    0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+.bp-btn-secondary {
+  border: 1px solid light-dark(rgba(55, 53, 47, 0.16), rgba(255, 255, 255, 0.15));
+  background-image: light-dark(
+    linear-gradient(180deg, #ffffff 0%, #f4f4f2 100%),
+    linear-gradient(180deg, #27272e 0%, #1d1d23 100%)
+  );
+  color: var(--color-text-primary);
+  box-shadow:
+    inset 0 1px 0.5px light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.12)),
+    inset 0 -1.5px 0 light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.4)),
+    0 1px 2px light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.35));
+}
+.bp-btn-secondary:hover:not(:disabled) {
+  filter: brightness(light-dark(0.98, 1.08));
+}
+.bp-btn-secondary:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+  box-shadow:
+    inset 0 1.5px 2px light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.35)),
+    0 0.5px 1px rgba(0, 0, 0, 0.08);
+}
+
+/* Global button size modifiers */
+.bp-btn-sm,
+.bp-btn-primary-sm {
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 9px;
+  font-size: 0.875rem;
+}
+.bp-btn-lg {
+  height: 44px;
+  padding: 0 22px;
+  border-radius: 12px;
+  font-size: 1rem;
+}
+.bp-btn-icon {
+  height: 34px;
+  width: 34px;
+  padding: 0;
+  border-radius: 9px;
+}
+
+/* transitions-dev: Sliding Tabs (16-tabs-sliding.md) */
+.t-tabs {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--tabs-bar-bg);
+}
+.t-tab {
+  position: relative;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  height: 28px;
+  padding: 0 12px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--tabs-text-muted);
+  cursor: pointer;
+  border-radius: 999px;
+  z-index: 1;
+  transition: color var(--tabs-dur) var(--tabs-ease);
+}
+.t-tab:not([aria-selected="true"]):hover,
+.t-tab[aria-selected="true"] {
+  color: var(--tabs-text-active);
+}
+.t-tabs-pill {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  height: 28px;
+  width: 0;
+  background: var(--tabs-pill-bg);
+  border-radius: 999px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+  transform: translateX(0);
+  transition:
+    transform var(--tabs-dur) var(--tabs-ease),
+    width var(--tabs-dur) var(--tabs-ease);
+  will-change: transform, width;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* transitions-dev: Accordion (21-accordion.md) */
+.t-acc-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--acc-collapse) var(--acc-ease);
+}
+.t-acc[data-open="true"] .t-acc-panel {
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--acc-expand) var(--acc-ease);
+}
+.t-acc-panel-inner {
+  overflow: hidden;
+  opacity: 0;
+  filter: blur(2px);
+  transition:
+    opacity var(--acc-collapse) var(--acc-ease),
+    filter var(--acc-collapse) var(--acc-ease);
+}
+.t-acc[data-open="true"] .t-acc-panel-inner {
+  opacity: 1;
+  filter: blur(0);
+  transition:
+    opacity var(--acc-expand) var(--acc-ease),
+    filter var(--acc-expand) var(--acc-ease);
+}
+.t-acc-chevron {
+  display: inline-flex;
+  transform: scaleY(1);
+  transform-origin: center;
+  transition: transform var(--acc-chevron) var(--acc-ease);
+}
+.t-acc-chevron path {
+  vector-effect: non-scaling-stroke;
+}
+.t-acc[data-open="true"] .t-acc-chevron {
+  transform: scaleY(-1);
+}
+
+/* Dark mode toggle icon visibility (follows system preference + meta override without JS flash) */
+.bp-theme-icon-sun {
+  display: none;
+}
+.bp-theme-icon-moon {
+  display: inline-flex;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bp-theme-icon-sun {
+    display: inline-flex;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bp-theme-icon-moon {
+    display: none;
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bp-theme-icon-sun {
+  display: inline-flex;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bp-theme-icon-moon {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-btn,
+  .bp-btn-primary,
+  .bp-btn-dark,
+  .bp-btn-secondary,
+  .t-tabs-pill,
+  .t-tab,
+  .t-acc-panel,
+  .t-acc-panel-inner,
+  .t-acc-chevron {
+    transition: none !important;
+  }
+}
