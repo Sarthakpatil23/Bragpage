@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "next/link";
 import {
   ArrowRight,
   Briefcase,
@@ -177,13 +178,19 @@ export default function HomePage() {
             >
               FAQ
             </a>
+            <Link
+              href="/login"
+              className="rounded-[7px] px-2.5 py-1.5 text-[14px] font-medium text-[var(--color-text-primary)] transition-colors duration-150 hover:bg-[var(--color-hover-ghost)]"
+            >
+              Log in
+            </Link>
             <ThemeToggle />
-            <a
-              href="#claim"
+            <Link
+              href="/signup"
               className="bp-btn-primary bp-btn-primary-sm ml-1"
             >
               Create portfolio
-            </a>
+            </Link>
           </div>
         </nav>
       </header>
@@ -214,10 +221,10 @@ export default function HomePage() {
               </p>
 
               <div className="mt-7 flex flex-col items-center gap-2">
-                <a href="#claim" className="bp-btn-primary">
+                <Link href="/signup" className="bp-btn-primary">
                   <span>Build your Bragpage</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </a>
+                </Link>
                 <p className="text-[13px] text-[var(--color-text-secondary)]">
                   Free to start · No coding required
                 </p>

@@ -23,7 +23,13 @@ function applyScheme(value: "light" | "dark" | "light dark") {
   }
 }
 
-export function ThemeToggle() {
+export function ThemeToggle({
+  className,
+  title = "Toggle workspace color theme",
+}: {
+  className?: string;
+  title?: string;
+} = {}) {
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
       if (event.key !== STORAGE_KEY) return;
@@ -63,8 +69,8 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={handleToggle}
-      className="bp-btn-secondary bp-btn-icon"
-      title="Toggle color theme"
+      className={className ? `inline-flex cursor-pointer items-center justify-center transition-colors ${className}` : "bp-btn-secondary bp-btn-icon"}
+      title={title}
     >
       <span className="bp-theme-icon-sun items-center justify-center">
         <Sun className="h-4 w-4 text-[var(--color-brand-accent)]" aria-hidden="true" />

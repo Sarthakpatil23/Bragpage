@@ -1,23 +1,23 @@
 "use client";
 
 import React, { useState } from "react";
-import { ArrowRight, Check, CheckCircle2, Globe, XCircle } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, CheckCircle2, Globe, XCircle } from "lucide-react";
 import { RESERVED_SLUGS, isValidUsername } from "@/lib/reserved-slugs";
 import { CurvedArrow } from "./hand-drawn";
 
 export function UsernameChecker() {
+  const router = useRouter();
   const [rawHandle, setRawHandle] = useState("sarthak");
-  const [claimedHandle, setClaimedHandle] = useState<string | null>(null);
 
   const normalized = rawHandle.trim().toLowerCase().replace(/\s+/g, "-");
   const isEmpty = normalized.length === 0;
   const isReserved = RESERVED_SLUGS.has(normalized);
   const isValid = !isEmpty && isValidUsername(normalized);
-  const isCurrentClaimed = claimedHandle !== null && claimedHandle === normalized;
 
   const handleClaim = () => {
     if (!isValid) return;
-    setClaimedHandle(normalized);
+    router.push(`/signup?username=${encodeURIComponent(normalized)}`);
   };
 
   return (
@@ -67,7 +67,6 @@ export function UsernameChecker() {
               value={rawHandle}
               onChange={(e) => {
                 setRawHandle(e.target.value);
-                if (claimedHandle) setClaimedHandle(null);
               }}
               onKeyDown={(e) => {
                 if (e.key === "Enter") handleClaim();
@@ -88,13 +87,6 @@ export function UsernameChecker() {
             {isEmpty ? (
               <span className="text-[13px] text-[var(--color-text-muted)]">
                 Type 3–40 lowercase letters, numbers, or hyphens.
-              </span>
-            ) : isCurrentClaimed ? (
-              <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--color-success-text)]">
-                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>
-                  Reserved <strong>bragpage.dev/{normalized}</strong> for your draft!
-                </span>
               </span>
             ) : isValid ? (
               <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--color-success-text)]">
@@ -125,17 +117,8 @@ export function UsernameChecker() {
               disabled={!isValid}
               className="bp-btn-primary cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
             >
-              {isCurrentClaimed ? (
-                <>
-                  <Check className="h-4 w-4" aria-hidden="true" />
-                  <span>Reserved</span>
-                </>
-              ) : (
-                <>
-                  <span>Claim handle</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </>
-              )}
+              <span>Claim handle</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </div>
