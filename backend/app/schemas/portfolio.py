@@ -1,5 +1,8 @@
+from datetime import datetime
 from typing import Any, Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.services.slugs import RESERVED_SLUGS, is_valid_username
 
 SectionType = Literal["hero", "about", "projects", "experience", "contact"]
 ThemeMode = Literal["light", "dark"]
@@ -35,3 +38,98 @@ class PortfolioDocument(BaseModel):
     sections: list[PortfolioSection] = Field(default_factory=list)
 
     model_config = {"populate_by_name": True}
+
+
+class PortfolioCreateRequest(BaseModel):
+    title: str = Field(default="Untitled Portfolio", min_length=1, max_length=120)
+    slug: str | None = Field(default=None, min_length=3, max_length=40)
+    theme_preset: str = Field(default="minimal-dark", max_length=64)
+    theme_mode: ThemeMode = "dark"
+    accent_color: str = Field(default="#4338ca", max_length=32)
+    draft_content: PortfolioDocument | None = None
+
+    @field_validator("title", mode="before")
+    @classmethod
+    def clean_title(cls, value: str) -> str:
+        if not isinstance(value, str):
+            return value
+        cleaned = value.strip()
+        return cleaned or "Untitled Portfolio"
+
+    @field_validator("slug", mode="before")
+    @classmethod
+    def normalize_slug(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip().lower()
+        return cleaned or None
+
+    @field_validator("slug")
+    @classmethod
+    def validate_slug(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if value in RESERVED_SLUGS:
+            raise ValueError(f'"{value}" is a reserved Bragpage route.')
+        if not is_valid_username(value):
+            raise ValueError(
+                "Slug must be 3–40 lowercase letters, numbers, or hyphens."
+            )
+        return value
+
+
+class PortfolioUpdateRequest(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=120)
+    slug: str | None = Field(default=None, min_length=3, max_length=40)
+    draft_content: PortfolioDocument | None = None
+
+    @field_validator("title", mode="before")
+    @classmethod
+    def clean_title(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Title cannot be empty.")
+        return cleaned
+
+    @field_validator("slug", mode="before")
+    @classmethod
+    def normalize_slug(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return value.strip().lower()
+
+    @field_validator("slug")
+    @classmethod
+    def validate_slug(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if value in RESERVED_SLUGS:
+            raise ValueError(f'"{value}" is a reserved Bragpage route.')
+        if not is_valid_username(value):
+            raise ValueError(
+                "Slug must be 3–40 lowercase letters, numbers, or hyphens."
+            )
+        return value
+
+
+class PortfolioSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    slug: str
+    title: str
+    is_published: bool
+    published_at: datetime | None = None
+    created_at: datetime
+    updated_at: datetime
+    theme_preset: str = "minimal-dark"
+    theme_mode: ThemeMode = "dark"
+    accent_color: str = "#4338ca"
+    section_count: int = 0
+
+
+class PortfolioDetail(PortfolioSummary):
+    draft_content: dict[str, Any]
+    published_content: dict[str, Any] | None = None
