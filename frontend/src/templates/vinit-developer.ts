@@ -1,13 +1,43 @@
+export type VinitSocialPlatform =
+  | "github"
+  | "x"
+  | "linkedin"
+  | "email"
+  | "gmail"
+  | "website"
+  | "calendar"
+  | "calendly"
+  | "slack"
+  | "discord"
+  | "telegram"
+  | "whatsapp"
+  | "leetcode"
+  | "codeforces"
+  | "hackerrank"
+  | "kaggle"
+  | "stackoverflow"
+  | "gitlab"
+  | "codepen"
+  | "peerlist"
+  | "medium"
+  | "devto"
+  | "hashnode"
+  | "substack"
+  | "producthunt"
+  | "notion"
+  | "figma"
+  | "dribbble"
+  | "behance"
+  | "youtube"
+  | "instagram"
+  | "threads"
+  | "bluesky"
+  | "reddit"
+  | "twitch"
+  | "buymeacoffee";
+
 export interface VinitSocialLink {
-  platform:
-    | "x"
-    | "linkedin"
-    | "github"
-    | "leetcode"
-    | "producthunt"
-    | "medium"
-    | "email"
-    | "calendar";
+  platform: VinitSocialPlatform;
   label: string;
   href: string;
 }
@@ -112,6 +142,26 @@ export function normalizeHiddenSections(raw?: unknown): VinitSectionId[] {
   return result;
 }
 
+export interface ActivityDayCell {
+  date: string;
+  count: number;
+  level: 0 | 1 | 2 | 3 | 4;
+}
+
+export interface VinitActivityData {
+  githubUsername?: string;
+  githubUrl?: string;
+  githubTotal: number;
+  githubWeeks?: ActivityDayCell[][];
+  githubSyncedAt?: string;
+  leetcodeUsername?: string;
+  leetcodeUrl?: string;
+  leetcodeTotal: number;
+  leetcodeWeeks?: ActivityDayCell[][];
+  leetcodeSyncedAt?: string;
+  yearLabel: string;
+}
+
 export interface VinitTemplateData {
   mode: "dark" | "light";
   sectionOrder: VinitSectionId[];
@@ -133,11 +183,7 @@ export interface VinitTemplateData {
     location: string;
     socials: VinitSocialLink[];
   };
-  activity: {
-    githubTotal: number;
-    leetcodeTotal: number;
-    yearLabel: string;
-  };
+  activity: VinitActivityData;
   projects: VinitProject[];
   blogs: VinitBlog[];
   achievements: VinitAchievement[];
@@ -218,9 +264,17 @@ export const VINIT_DEVELOPER_PRESET: VinitTemplateData = {
     ],
   },
   activity: {
-    githubTotal: 508,
-    leetcodeTotal: 240,
-    yearLabel: "2025–26",
+    githubUsername: undefined,
+    githubUrl: undefined,
+    githubTotal: 0,
+    githubWeeks: undefined,
+    githubSyncedAt: undefined,
+    leetcodeUsername: undefined,
+    leetcodeUrl: undefined,
+    leetcodeTotal: 0,
+    leetcodeWeeks: undefined,
+    leetcodeSyncedAt: undefined,
+    yearLabel: "Last 12 months",
   },
   projects: [
     {

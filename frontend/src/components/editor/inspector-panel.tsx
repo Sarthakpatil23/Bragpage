@@ -1,37 +1,48 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   Activity,
   ArrowDown,
+  ArrowLeft,
   ArrowUp,
-  AtSign,
   Award,
   BookOpen,
-  Briefcase,
-  Calendar,
   Check,
   ChevronDown,
+  ChevronRight,
   Copy,
   Cpu,
-  Eye,
-  EyeOff,
+  ExternalLink,
   FolderGit2,
-  Globe,
   Link2,
+  Loader2,
   Mail,
   PanelBottom,
   PanelTop,
   Plus,
+  RefreshCw,
   RotateCcw,
-  SlidersHorizontal,
-  Sparkles,
   Star,
   Trash2,
+  Unlink,
+  Upload,
   User,
   X,
 } from "lucide-react";
 import { VINIT_SECTIONS_META } from "@/components/portfolio/vinit/vinit-template";
+import {
+  SOCIAL_PLATFORMS,
+  SocialPlatformIcon,
+} from "@/components/portfolio/vinit/brand-icons";
+import type { ActivityConnectRequest } from "@/components/portfolio/vinit/editor-bridge";
+import {
+  TechStackIcon,
+  findTechIcon,
+  searchTechCatalog,
+} from "@/components/portfolio/vinit/tech-icons";
+import { ApiError } from "@/lib/api";
+import { IMAGE_INPUT_ACCEPT, UploadScope, uploadImage } from "@/lib/uploads";
 import {
   DEFAULT_SECTION_ORDER,
   VinitAchievement,
@@ -57,20 +68,6 @@ const SECTION_ICONS: Record<
   footer: PanelBottom,
 };
 
-const SOCIAL_PLATFORMS: Array<{
-  value: VinitSocialLink["platform"];
-  label: string;
-}> = [
-  { value: "github", label: "GitHub" },
-  { value: "linkedin", label: "LinkedIn" },
-  { value: "x", label: "X / Twitter" },
-  { value: "leetcode", label: "LeetCode" },
-  { value: "medium", label: "Medium" },
-  { value: "producthunt", label: "Product Hunt" },
-  { value: "email", label: "Email" },
-  { value: "calendar", label: "Calendar" },
-];
-
 const PROJECT_GRADIENTS: Array<{ label: string; from: string; to: string }> = [
   { label: "Indigo", from: "#1d1d3b", to: "#312e81" },
   { label: "Emerald", from: "#0d2820", to: "#065f46" },
@@ -80,12 +77,24 @@ const PROJECT_GRADIENTS: Array<{ label: string; from: string; to: string }> = [
   { label: "Sky", from: "#0c233a", to: "#075985" },
 ];
 
-const HEATMAP_SWATCHES = ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"];
+function summarizeUrl(raw: string): string {
+  const clean = raw.trim();
+  if (!clean) return "No link set";
+  if (clean.startsWith("#")) return clean;
+  if (clean.startsWith("mailto:")) return clean.slice(7);
+  try {
+    const u = new URL(clean);
+    const host = u.hostname.replace(/^www\./, "");
+    const path = u.pathname === "/" ? "" : u.pathname.replace(/\/$/, "");
+    return `${host}${path}`;
+  } catch {
+    return clean;
+  }
+}
 
-const inputCls = "ed-field h-8 px-2.5";
-const textareaCls = "ed-field resize-y px-2.5 py-2 leading-relaxed";
+/* ---------- Flush Linear / Framer Building Blocks ---------- */
 
-function PropertyCard({
+function InspectorGroup({
   title,
   action,
   children,
@@ -95,11 +104,11 @@ function PropertyCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="ed-card space-y-2.5 p-3">
+    <section className="space-y-3 px-4 py-4">
       {(title || action) && (
         <div className="flex items-center justify-between gap-2">
           {title && (
-            <h3 className="text-[10.5px] font-semibold tracking-[0.06em] uppercase text-[var(--color-text-muted)]">
+            <h3 className="text-[12px] font-semibold tracking-[-0.01em] text-[var(--color-text-heading)]">
               {title}
             </h3>
           )}
@@ -111,7 +120,24 @@ function PropertyCard({
   );
 }
 
-function Field({
+function PropRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid grid-cols-[80px_minmax(0,1fr)] items-center gap-3">
+      <label className="truncate text-[12px] text-[var(--color-text-muted)]">
+        {label}
+      </label>
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+function PropStack({
   label,
   hint,
   children,
@@ -121,13 +147,13 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="space-y-1">
+    <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <label className="text-[11px] font-medium text-[var(--color-text-secondary)]">
+        <label className="text-[12px] text-[var(--color-text-muted)]">
           {label}
         </label>
         {hint && (
-          <span className="text-[10px] text-[var(--color-text-muted)] opacity-70">
+          <span className="text-[11px] text-[var(--color-text-muted)] opacity-65">
             {hint}
           </span>
         )}
@@ -137,131 +163,116 @@ function Field({
   );
 }
 
-function IconInput({
-  icon: Icon,
-  ...props
-}: React.InputHTMLAttributes<HTMLInputElement> & {
-  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+function DetailHeader({
+  backLabel,
+  onBack,
+  actions,
+}: {
+  backLabel: string;
+  onBack: () => void;
+  actions?: React.ReactNode;
 }) {
   return (
-    <div className="relative flex items-center">
-      <Icon
-        className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[var(--color-text-muted)]"
-        strokeWidth={1.85}
-        aria-hidden="true"
-      />
-      <input {...props} className={`${inputCls} pl-8 ${props.className ?? ""}`} />
+    <div className="flex items-center justify-between gap-2 border-b border-[var(--ed-border)] px-3 py-2">
+      <button
+        type="button"
+        onClick={onBack}
+        className="ed-press inline-flex h-7 min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-[12px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-hover-ghost)] hover:text-[var(--color-text-heading)]"
+      >
+        <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span className="truncate">{backLabel}</span>
+      </button>
+      {actions && <div className="flex shrink-0 items-center gap-0.5">{actions}</div>}
     </div>
   );
 }
 
-function SocialLinksEditor({
-  socials,
-  onChange,
+function InlineUploadPill({
+  scope,
+  label = "Upload",
+  onUploaded,
 }: {
-  socials: VinitSocialLink[];
-  onChange: (next: VinitSocialLink[]) => void;
+  scope: UploadScope;
+  label?: string;
+  onUploaded: (url: string) => void;
 }) {
-  const addSocial = () => {
-    onChange([
-      ...socials,
-      { platform: "github", label: "GitHub", href: "https://github.com" },
-    ]);
-  };
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const updateSocial = (idx: number, patch: Partial<VinitSocialLink>) => {
-    onChange(socials.map((s, i) => (i === idx ? { ...s, ...patch } : s)));
-  };
-
-  const removeSocial = (idx: number) => {
-    onChange(socials.filter((_, i) => i !== idx));
+  const handleChange = async (file: File | undefined) => {
+    if (!file) return;
+    setError(null);
+    setUploading(true);
+    try {
+      const res = await uploadImage(file, scope);
+      onUploaded(res.url);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        setError("Sign in to upload, or use Link.");
+      } else if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError("Upload failed. Try again.");
+      }
+    } finally {
+      setUploading(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
   };
 
   return (
-    <PropertyCard
-      title={`Social Links (${socials.length})`}
-      action={
-        <button
-          type="button"
-          onClick={addSocial}
-          className="ed-press inline-flex cursor-pointer items-center gap-1 rounded-md bg-[var(--ed-selection-tint)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ed-selection)]"
-        >
-          <Plus className="h-3 w-3" aria-hidden="true" />
-          <span>Add</span>
-        </button>
-      }
-    >
-      <div className="space-y-2">
-        {socials.map((item, idx) => (
-          <div
-            key={`${item.platform}-${idx}`}
-            className="space-y-1.5 rounded-[9px] border border-[var(--ed-border)] bg-[var(--ed-panel-bg)] p-2"
-          >
-            <div className="flex items-center gap-1.5">
-              <select
-                aria-label="Social platform"
-                value={item.platform}
-                onChange={(e) => {
-                  const platform = e.target
-                    .value as VinitSocialLink["platform"];
-                  const found = SOCIAL_PLATFORMS.find(
-                    (p) => p.value === platform
-                  );
-                  updateSocial(idx, {
-                    platform,
-                    label: found?.label ?? item.label,
-                  });
-                }}
-                className="ed-field h-7 flex-1 cursor-pointer px-2 text-[11.5px] font-medium"
-              >
-                {SOCIAL_PLATFORMS.map((p) => (
-                  <option key={p.value} value={p.value}>
-                    {p.label}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() => removeSocial(idx)}
-                aria-label={`Remove ${item.label}`}
-                className="ed-press inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-error-tint)] hover:text-[var(--color-error-text)]"
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
-            <IconInput
-              icon={Link2}
-              type="url"
-              value={item.href}
-              onChange={(e) => updateSocial(idx, { href: e.target.value })}
-              placeholder="https://..."
-              aria-label={`${item.label} URL`}
-            />
-          </div>
-        ))}
-        {socials.length === 0 && (
-          <p className="rounded-[8px] border border-dashed border-[var(--ed-border-strong)] px-3 py-3 text-center text-[11.5px] text-[var(--color-text-muted)]">
-            No social links yet. Click Add above.
-          </p>
+    <div className="inline-flex flex-col">
+      <input
+        ref={inputRef}
+        type="file"
+        accept={IMAGE_INPUT_ACCEPT}
+        className="sr-only"
+        onChange={(e) => void handleChange(e.target.files?.[0])}
+      />
+      <button
+        type="button"
+        disabled={uploading}
+        onClick={() => inputRef.current?.click()}
+        className="ed-press inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[7px] border border-[var(--ed-border)] bg-[var(--ed-surface)] px-2.5 text-[11.5px] font-medium text-[var(--color-text-heading)] hover:border-[var(--ed-border-strong)] disabled:opacity-60"
+      >
+        {uploading ? (
+          <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+        ) : (
+          <Upload className="h-3 w-3" aria-hidden="true" />
         )}
-      </div>
-    </PropertyCard>
+        <span>{uploading ? "Uploading…" : label}</span>
+      </button>
+      {error && (
+        <p role="alert" className="mt-1 text-[10.5px] font-medium text-rose-500">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
+
+/* ---------- Clean Tech Chips Editor (with 81 official logos) ---------- */
 
 function TechChipsEditor({
   chips,
   onChange,
-  placeholder = "Add stack item & press Enter",
+  placeholder = "Search or add tech…",
 }: {
   chips: string[];
   onChange: (next: string[]) => void;
   placeholder?: string;
 }) {
   const [draft, setDraft] = useState("");
+  const [focused, setFocused] = useState(false);
 
-  const addChip = () => {
-    const cleaned = draft.trim();
+  const suggestions =
+    focused || draft.trim().length > 0
+      ? searchTechCatalog(draft, chips, 6)
+      : [];
+
+  const addChip = (override?: string) => {
+    const cleaned = (override ?? draft).trim();
     if (!cleaned) return;
     if (!chips.includes(cleaned)) {
       onChange([...chips, cleaned]);
@@ -275,6 +286,8 @@ function TechChipsEditor({
         <input
           type="text"
           value={draft}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setTimeout(() => setFocused(false), 120)}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
@@ -283,38 +296,63 @@ function TechChipsEditor({
             }
           }}
           placeholder={placeholder}
-          className={`${inputCls} flex-1`}
+          className="ed-prop-input h-8 flex-1 px-2.5"
         />
         <button
           type="button"
-          onClick={addChip}
-          aria-label="Add item"
-          className="ed-press inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[8px] bg-[var(--ed-selection)] text-white shadow-xs hover:brightness-110"
+          onClick={() => addChip()}
+          aria-label="Add technology"
+          className="ed-press inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[7px] bg-[var(--ed-selection)] text-white hover:brightness-110"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
-      <div className="flex flex-wrap gap-1.5">
-        {chips.map((chip) => (
-          <span
-            key={chip}
-            className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--ed-border)] bg-[var(--ed-panel-bg)] py-1 pr-1.5 pl-2 text-[11px] font-medium text-[var(--color-text-heading)]"
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--ed-selection)]/70" />
-            <span>{chip}</span>
+
+      {suggestions.length > 0 && (
+        <div className="flex flex-wrap gap-1 pt-0.5">
+          {suggestions.map((tech) => (
             <button
+              key={tech.id}
               type="button"
-              onClick={() => onChange(chips.filter((c) => c !== chip))}
-              aria-label={`Remove ${chip}`}
-              className="ed-press inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded text-[var(--color-text-muted)] hover:bg-[var(--color-error-tint)] hover:text-[var(--color-error-text)]"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => addChip(tech.name)}
+              className="ed-press inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] border border-[var(--ed-border)] bg-[var(--ed-surface)] px-2 py-1 text-[11px] font-medium text-[var(--color-text-heading)] hover:border-[var(--ed-selection)]/60 hover:bg-[var(--ed-selection-tint)]"
             >
-              <X className="h-2.5 w-2.5" aria-hidden="true" />
+              <TechStackIcon name={tech.name} className="h-3 w-3" />
+              <span>{tech.name}</span>
             </button>
-          </span>
-        ))}
+          ))}
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-1.5">
+        {chips.map((chip) => {
+          const hasIcon = Boolean(findTechIcon(chip));
+          return (
+            <span
+              key={chip}
+              className="inline-flex items-center gap-1.5 rounded-[7px] bg-[var(--ed-surface)] py-1 pr-1.5 pl-2 text-[11.5px] font-medium text-[var(--color-text-heading)] ring-1 ring-[var(--ed-border)]"
+            >
+              {hasIcon ? (
+                <TechStackIcon name={chip} className="h-3.5 w-3.5" />
+              ) : (
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--ed-selection)]/70" />
+              )}
+              <span>{chip}</span>
+              <button
+                type="button"
+                onClick={() => onChange(chips.filter((c) => c !== chip))}
+                aria-label={`Remove ${chip}`}
+                className="inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded text-[var(--color-text-muted)] hover:bg-[var(--color-error-tint)] hover:text-[var(--color-error-text)]"
+              >
+                <X className="h-2.5 w-2.5" aria-hidden="true" />
+              </button>
+            </span>
+          );
+        })}
         {chips.length === 0 && (
-          <p className="w-full rounded-[8px] border border-dashed border-[var(--ed-border-strong)] py-2.5 text-center text-[11px] text-[var(--color-text-muted)]">
-            No items yet.
+          <p className="w-full py-2 text-center text-[11.5px] text-[var(--color-text-muted)]">
+            No items yet. Type above to add.
           </p>
         )}
       </div>
@@ -322,15 +360,356 @@ function TechChipsEditor({
   );
 }
 
-interface InspectorPanelProps {
+/* ---------- Clean Scannable Social List with Inline Focus Edit ---------- */
+
+function CleanSocialList({
+  socials,
+  onChange,
+}: {
+  socials: VinitSocialLink[];
+  onChange: (next: VinitSocialLink[]) => void;
+}) {
+  const [editingIdx, setEditingIdx] = useState<number | null>(null);
+
+  const addSocial = () => {
+    const nextIdx = socials.length;
+    onChange([
+      ...socials,
+      { platform: "github", label: "GitHub", href: "" },
+    ]);
+    setEditingIdx(nextIdx);
+  };
+
+  const updateSocial = (idx: number, patch: Partial<VinitSocialLink>) => {
+    onChange(socials.map((s, i) => (i === idx ? { ...s, ...patch } : s)));
+  };
+
+  const removeSocial = (idx: number) => {
+    onChange(socials.filter((_, i) => i !== idx));
+    setEditingIdx((curr) => (curr === idx ? null : curr !== null && curr > idx ? curr - 1 : curr));
+  };
+
+  return (
+    <InspectorGroup
+      title={`Social links (${socials.length})`}
+      action={
+        <button
+          type="button"
+          onClick={addSocial}
+          className="ed-press inline-flex h-6 cursor-pointer items-center gap-1 rounded-md px-1.5 text-[11.5px] font-medium text-[var(--ed-selection)] hover:bg-[var(--ed-selection-tint)]"
+        >
+          <Plus className="h-3 w-3" aria-hidden="true" />
+          <span>Add</span>
+        </button>
+      }
+    >
+      <div className="-mx-1.5 space-y-0.5">
+        {socials.map((item, idx) => {
+          const isEditing = editingIdx === idx;
+          return (
+            <div key={`${item.platform}-${idx}`}>
+              <div className="ed-list-row flex items-center gap-2 px-2 py-1.5">
+                <button
+                  type="button"
+                  onClick={() => setEditingIdx(isEditing ? null : idx)}
+                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
+                >
+                  <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--ed-surface)] text-[var(--color-text-secondary)] ring-1 ring-[var(--ed-border)]">
+                    <SocialPlatformIcon platform={item.platform} className="h-3.5 w-3.5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[12px] font-medium leading-tight text-[var(--color-text-heading)]">
+                      {item.label}
+                    </p>
+                    <p className="truncate font-mono text-[10.5px] text-[var(--color-text-muted)]">
+                      {summarizeUrl(item.href)}
+                    </p>
+                  </div>
+                  <ChevronRight
+                    className={`h-3.5 w-3.5 shrink-0 text-[var(--color-text-muted)] transition-transform duration-150 ${
+                      isEditing ? "rotate-90" : ""
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+
+              {isEditing && (
+                <div className="mx-1.5 mt-1 mb-2 space-y-2 rounded-[9px] bg-[var(--ed-surface)] p-2.5 ring-1 ring-[var(--ed-border)]">
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      aria-label="Social platform"
+                      value={item.platform}
+                      onChange={(e) => {
+                        const platform = e.target.value as VinitSocialLink["platform"];
+                        const match = SOCIAL_PLATFORMS.find((p) => p.value === platform);
+                        updateSocial(idx, {
+                          platform,
+                          label: match?.label ?? platform,
+                        });
+                      }}
+                      className="ed-prop-input h-7 flex-1 px-2 text-[12px]"
+                    >
+                      {SOCIAL_PLATFORMS.map((p) => (
+                        <option key={p.value} value={p.value}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => removeSocial(idx)}
+                      aria-label={`Remove ${item.label}`}
+                      className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-error-tint)] hover:text-[var(--color-error-text)]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                  <input
+                    type="url"
+                    value={item.href}
+                    onChange={(e) => updateSocial(idx, { href: e.target.value })}
+                    placeholder={
+                      SOCIAL_PLATFORMS.find((p) => p.value === item.platform)
+                        ?.placeholder ?? "https://…"
+                    }
+                    className="ed-prop-input h-7 px-2 font-mono text-[11.5px]"
+                  />
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        {socials.length === 0 && (
+          <p className="px-2 py-3 text-center text-[11.5px] text-[var(--color-text-muted)]">
+            No social links yet.
+          </p>
+        )}
+      </div>
+    </InspectorGroup>
+  );
+}
+
+/* ---------- Focused Activity Connector (Single Tab Switcher) ---------- */
+
+function ActivityInspector({
+  activity,
+  onChangeData,
+  onConnect,
+  onDisconnect,
+}: {
+  activity: VinitTemplateData["activity"];
+  onChangeData: (updater: (prev: VinitTemplateData) => VinitTemplateData) => void;
+  onConnect?: (
+    req: ActivityConnectRequest,
+    refresh?: boolean
+  ) => Promise<{ ok: boolean; error?: string }>;
+  onDisconnect?: (platform: "github" | "leetcode") => void;
+}) {
+  const [platform, setPlatform] = useState<"github" | "leetcode">("github");
+  const [draftByPlatform, setDraftByPlatform] = useState<{
+    github?: string;
+    leetcode?: string;
+  }>({});
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const username =
+    platform === "github" ? activity.githubUsername : activity.leetcodeUsername;
+  const profileUrl =
+    platform === "github" ? activity.githubUrl : activity.leetcodeUrl;
+  const total =
+    platform === "github" ? activity.githubTotal : activity.leetcodeTotal;
+  const syncedAt =
+    platform === "github" ? activity.githubSyncedAt : activity.leetcodeSyncedAt;
+  const isConnected = Boolean(username);
+  const label = platform === "github" ? "GitHub" : "LeetCode";
+  const inputValue = draftByPlatform[platform] ?? profileUrl ?? username ?? "";
+
+  const handleSync = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const target = inputValue.trim() || username || "";
+    if (!target) {
+      setError(`Enter a ${label} profile URL or username.`);
+      return;
+    }
+    if (!onConnect) return;
+    setError(null);
+    setLoading(true);
+    const res = await onConnect(
+      { platform, profile: target, syncSocialLink: platform === "github" },
+      true
+    );
+    setLoading(false);
+    if (!res.ok) {
+      setError(res.error || `Unable to load ${label} heatmap.`);
+    }
+  };
+
+  return (
+    <div className="divide-y divide-[var(--ed-border)]">
+      <InspectorGroup
+        title="Source"
+        action={
+          isConnected ? (
+            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-emerald-500">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              @{username}
+            </span>
+          ) : (
+            <span className="text-[11px] text-[var(--color-text-muted)]">
+              Not connected
+            </span>
+          )
+        }
+      >
+        <div
+          role="tablist"
+          aria-label="Activity platform"
+          className="grid grid-cols-2 gap-1 rounded-[8px] bg-[var(--ed-input-bg)] p-0.5"
+        >
+          {(["github", "leetcode"] as const).map((p) => (
+            <button
+              key={p}
+              type="button"
+              role="tab"
+              aria-selected={platform === p}
+              onClick={() => {
+                setPlatform(p);
+                setError(null);
+              }}
+              className={`h-7 cursor-pointer rounded-[6px] text-[12px] font-medium capitalize transition-colors ${
+                platform === p
+                  ? "bg-[var(--ed-surface)] text-[var(--color-text-heading)] shadow-xs"
+                  : "text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
+              }`}
+            >
+              {p === "github" ? "GitHub" : "LeetCode"}
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={(e) => void handleSync(e)} className="space-y-2.5 pt-1">
+          <PropStack label={`${label} profile`}>
+            <input
+              type="text"
+              value={inputValue}
+              onChange={(e) => {
+                setDraftByPlatform((prev) => ({
+                  ...prev,
+                  [platform]: e.target.value,
+                }));
+                if (error) setError(null);
+              }}
+              placeholder={
+                platform === "github"
+                  ? "github.com/octocat"
+                  : "leetcode.com/u/username"
+              }
+              className="ed-prop-input h-8 px-2.5 font-mono text-[12px]"
+            />
+          </PropStack>
+
+          {error && (
+            <p role="alert" className="text-[11px] font-medium text-rose-500">
+              {error}
+            </p>
+          )}
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="submit"
+              disabled={loading}
+              className="ed-press inline-flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[7px] bg-[var(--ed-selection)] px-3 text-[12px] font-medium text-white hover:brightness-110 disabled:opacity-60"
+            >
+              {loading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <RefreshCw className="h-3 w-3" aria-hidden="true" />
+              )}
+              <span>
+                {loading
+                  ? "Loading…"
+                  : isConnected
+                    ? "Refresh data"
+                    : "Load heatmap"}
+              </span>
+            </button>
+
+            {isConnected && onDisconnect && (
+              <button
+                type="button"
+                onClick={() => {
+                  onDisconnect(platform);
+                  setDraftByPlatform((prev) => ({ ...prev, [platform]: "" }));
+                  setError(null);
+                }}
+                aria-label={`Disconnect ${label}`}
+                title={`Disconnect ${label}`}
+                className="ed-press inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[7px] border border-[var(--ed-border)] text-rose-500 hover:bg-rose-500/10"
+              >
+                <Unlink className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          {isConnected && (
+            <div className="flex items-center justify-between pt-0.5 font-mono text-[11px] text-[var(--color-text-muted)] tabular-nums">
+              <span>
+                {total.toLocaleString()}{" "}
+                {platform === "github" ? "contributions" : "submissions"}
+              </span>
+              {syncedAt && (
+                <span>
+                  {new Intl.DateTimeFormat(undefined, {
+                    month: "short",
+                    day: "numeric",
+                  }).format(new Date(syncedAt))}
+                </span>
+              )}
+            </div>
+          )}
+        </form>
+      </InspectorGroup>
+
+      <InspectorGroup title="Display">
+        <PropRow label="Period">
+          <input
+            type="text"
+            value={activity.yearLabel}
+            onChange={(e) =>
+              onChangeData((prev) => ({
+                ...prev,
+                activity: { ...prev.activity, yearLabel: e.target.value },
+              }))
+            }
+            placeholder="Last 12 months"
+            className="ed-prop-input h-8 px-2.5 font-mono text-[12px]"
+          />
+        </PropRow>
+      </InspectorGroup>
+    </div>
+  );
+}
+
+/* ---------- Main Redesigned InspectorPanel ---------- */
+
+export interface InspectorPanelProps {
   data: VinitTemplateData;
   title: string;
   canEditTitle: boolean;
   pageSlug: string;
   selectedSectionId: VinitSectionId | null;
+  onSelectSection?: (id: VinitSectionId | null) => void;
   onChangeTitle: (next: string) => void;
   onChangeData: (updater: (prev: VinitTemplateData) => VinitTemplateData) => void;
   onToggleSectionVisibility: (id: VinitSectionId) => void;
+  onConnectActivity?: (
+    req: ActivityConnectRequest,
+    refresh?: boolean
+  ) => Promise<{ ok: boolean; error?: string }>;
+  onDisconnectActivity?: (platform: "github" | "leetcode") => void;
   onCloseMobile?: () => void;
 }
 
@@ -340,31 +719,46 @@ export function InspectorPanel({
   canEditTitle,
   pageSlug,
   selectedSectionId,
+  onSelectSection,
   onChangeTitle,
   onChangeData,
   onToggleSectionVisibility,
+  onConnectActivity,
+  onDisconnectActivity,
   onCloseMobile,
 }: InspectorPanelProps) {
   const [copiedSlug, setCopiedSlug] = useState(false);
-  const [openProjectId, setOpenProjectId] = useState<string | null>(
-    data.projects[0]?.id ?? null
-  );
-  const [openBlogId, setOpenBlogId] = useState<string | null>(
-    data.blogs[0]?.id ?? null
-  );
-  const [openAchievementId, setOpenAchievementId] = useState<string | null>(
-    data.achievements[0]?.id ?? null
-  );
+  const [sectionPickerOpen, setSectionPickerOpen] = useState(false);
+  const [showAvatarUrlField, setShowAvatarUrlField] = useState(false);
+  const [showProjectUrlField, setShowProjectUrlField] = useState(false);
+
+  // Master-detail drill-down state scoped to the active section
+  const [detailTarget, setDetailTarget] = useState<{
+    section: VinitSectionId;
+    id: string;
+  } | null>(null);
+
+  const activeTab: "section" | "page" = selectedSectionId ? "section" : "page";
+  const activeDetailId =
+    detailTarget && detailTarget.section === selectedSectionId
+      ? detailTarget.id
+      : null;
 
   const meta = selectedSectionId
     ? VINIT_SECTIONS_META.find((m) => m.id === selectedSectionId) ?? null
     : null;
-  const HeaderIcon = selectedSectionId
-    ? SECTION_ICONS[selectedSectionId]
-    : SlidersHorizontal;
+  const HeaderIcon = selectedSectionId ? SECTION_ICONS[selectedSectionId] : User;
   const isHidden = selectedSectionId
     ? data.hiddenSections.includes(selectedSectionId)
     : false;
+
+  const orderedSections = useMemo(
+    () =>
+      data.sectionOrder
+        .map((id) => VINIT_SECTIONS_META.find((m) => m.id === id))
+        .filter((m): m is (typeof VINIT_SECTIONS_META)[number] => Boolean(m)),
+    [data.sectionOrder]
+  );
 
   const handleCopySlug = async () => {
     try {
@@ -376,280 +770,305 @@ export function InspectorPanel({
     }
   };
 
-  const renderContent = () => {
-    if (!selectedSectionId) {
-      const total = data.sectionOrder.length;
-      const visibleCount = total - data.hiddenSections.length;
-      const pct = Math.round((visibleCount / total) * 100);
+  /* ---------- Page Settings Tab ---------- */
+  const renderPageTab = () => {
+    const visibleCount = data.sectionOrder.filter(
+      (id) => !data.hiddenSections.includes(id)
+    ).length;
+    const total = data.sectionOrder.length;
+    const pct = Math.round((visibleCount / Math.max(1, total)) * 100);
 
-      return (
-        <div className="space-y-3">
-          <PropertyCard title="General">
-            <Field label="Portfolio Title">
-              <input
-                type="text"
-                value={title}
-                disabled={!canEditTitle}
-                onChange={(e) => onChangeTitle(e.target.value)}
-                maxLength={120}
-                className={`${inputCls} disabled:opacity-60`}
-              />
-            </Field>
-
-            <Field label="Public URL">
-              <div className="flex items-center gap-1.5">
-                <div className="flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-[8px] border border-[var(--ed-border)] bg-[var(--ed-panel-bg)] px-2.5 font-mono text-[11.5px] text-[var(--color-text-secondary)]">
-                  <Globe className="h-3 w-3 shrink-0 text-[var(--ed-selection)]" />
-                  <span className="truncate">bragpage.dev/{pageSlug}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleCopySlug}
-                  aria-label="Copy public URL"
-                  className="ed-press inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border border-[var(--ed-border)] bg-[var(--ed-panel-bg)] text-[var(--color-text-muted)] hover:border-[var(--ed-border-strong)] hover:text-[var(--color-text-heading)]"
-                >
-                  {copiedSlug ? (
-                    <Check className="h-3.5 w-3.5 text-[var(--color-success-text)]" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                </button>
-              </div>
-            </Field>
-          </PropertyCard>
-
-          {/* Visual Mini-Preview Theme Switcher */}
-          <PropertyCard title="Portfolio Theme">
-            <div className="grid grid-cols-2 gap-2">
-              {(["dark", "light"] as const).map((mode) => {
-                const active = data.mode === mode;
-                const darkCard = mode === "dark";
-                return (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => onChangeData((prev) => ({ ...prev, mode }))}
-                    aria-pressed={active}
-                    className={`ed-press group flex cursor-pointer flex-col overflow-hidden rounded-[10px] border p-1.5 text-left transition-all ${
-                      active
-                        ? "border-[var(--ed-selection)] bg-[var(--ed-selection-tint)] ring-1 ring-[var(--ed-selection)]/30"
-                        : "border-[var(--ed-border)] bg-[var(--ed-panel-bg)] hover:border-[var(--ed-border-strong)]"
-                    }`}
-                  >
-                    {/* Mini Artboard Swatch */}
-                    <div
-                      style={{
-                        backgroundColor: darkCard ? "#0d0d10" : "#fcfcfb",
-                      }}
-                      className="mb-1.5 h-11 w-full rounded-[6px] border border-black/10 p-2 dark:border-white/10"
-                    >
-                      <div className="flex items-center gap-1">
-                        <span
-                          className={`h-2 w-2 rounded-[2px] ${
-                            darkCard ? "bg-white/25" : "bg-black/20"
-                          }`}
-                        />
-                        <span
-                          className={`h-1.5 w-8 rounded-full ${
-                            darkCard ? "bg-white/75" : "bg-black/75"
-                          }`}
-                        />
-                      </div>
-                      <div
-                        className={`mt-1.5 h-1 w-12 rounded-full ${
-                          darkCard ? "bg-white/20" : "bg-black/15"
-                        }`}
-                      />
-                      <div className="mt-1.5 grid grid-cols-2 gap-1">
-                        <span
-                          className={`h-2.5 rounded-[2px] ${
-                            darkCard ? "bg-white/10" : "bg-black/8"
-                          }`}
-                        />
-                        <span
-                          className={`h-2.5 rounded-[2px] ${
-                            darkCard ? "bg-white/10" : "bg-black/8"
-                          }`}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between px-0.5">
-                      <span className="text-[11.5px] font-semibold capitalize text-[var(--color-text-heading)]">
-                        {mode}
-                      </span>
-                      {active && (
-                        <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--ed-selection)] text-white">
-                          <Check className="h-2.5 w-2.5" strokeWidth={2.5} />
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </PropertyCard>
-
-          {/* Layout Status Card */}
-          <PropertyCard title="Structure">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-[12px]">
-                <span className="text-[var(--color-text-secondary)]">
-                  Visible sections
-                </span>
-                <span className="font-mono text-[11.5px] font-semibold text-[var(--color-text-heading)] tabular-nums">
-                  {visibleCount} / {total}
-                </span>
-              </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--ed-canvas-bg)]">
-                <div
-                  style={{ width: `${pct}%` }}
-                  className="h-full rounded-full bg-[var(--ed-selection)] transition-[width] duration-200"
-                />
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() =>
-                onChangeData((prev) => ({
-                  ...prev,
-                  sectionOrder: [...DEFAULT_SECTION_ORDER],
-                  hiddenSections: [],
-                }))
-              }
-              className="ed-press inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[8px] border border-[var(--ed-border)] bg-[var(--ed-panel-bg)] text-[11.5px] font-medium text-[var(--color-text-secondary)] hover:border-[var(--ed-border-strong)] hover:text-[var(--color-text-heading)]"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Reset order &amp; visibility</span>
-            </button>
-          </PropertyCard>
-        </div>
-      );
-    }
-
-    switch (selectedSectionId) {
-      case "navbar":
-        return (
-          <PropertyCard
-            title={`Navigation Links (${data.navLinks.length})`}
-            action={
+    return (
+      <div className="divide-y divide-[var(--ed-border)]">
+        <InspectorGroup title="General">
+          <PropRow label="Title">
+            <input
+              type="text"
+              value={title}
+              disabled={!canEditTitle}
+              onChange={(e) => onChangeTitle(e.target.value)}
+              placeholder="My Portfolio"
+              className="ed-prop-input h-8 px-2.5 disabled:opacity-60"
+            />
+          </PropRow>
+          <PropRow label="Address">
+            <div className="flex items-center gap-1 rounded-[7px] bg-[var(--ed-input-bg)] px-2.5 py-1.5">
+              <span className="min-w-0 flex-1 truncate font-mono text-[11.5px] text-[var(--color-text-secondary)]">
+                bragpage.dev/{pageSlug}
+              </span>
               <button
                 type="button"
-                onClick={() =>
-                  onChangeData((prev) => ({
-                    ...prev,
-                    navLinks: [
-                      ...prev.navLinks,
-                      { label: "New Link", href: "#contact" },
-                    ],
-                  }))
-                }
-                className="ed-press inline-flex cursor-pointer items-center gap-1 rounded-md bg-[var(--ed-selection-tint)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ed-selection)]"
+                onClick={handleCopySlug}
+                aria-label="Copy public URL"
+                className="inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)]"
               >
-                <Plus className="h-3 w-3" />
-                <span>Add</span>
+                {copiedSlug ? (
+                  <Check className="h-3 w-3 text-emerald-500" aria-hidden="true" />
+                ) : (
+                  <Copy className="h-3 w-3" aria-hidden="true" />
+                )}
               </button>
-            }
-          >
-            <div className="space-y-2">
-              {data.navLinks.map((link, idx) => (
-                <div
-                  key={idx}
-                  className="space-y-1.5 rounded-[9px] border border-[var(--ed-border)] bg-[var(--ed-panel-bg)] p-2"
+            </div>
+          </PropRow>
+        </InspectorGroup>
+
+        <InspectorGroup title="Portfolio theme">
+          <div className="grid grid-cols-2 gap-2.5">
+            {(["dark", "light"] as const).map((mode) => {
+              const active = data.mode === mode;
+              const darkCard = mode === "dark";
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => onChangeData((prev) => ({ ...prev, mode }))}
+                  aria-pressed={active}
+                  className={`ed-press flex cursor-pointer flex-col overflow-hidden rounded-[9px] border p-1.5 text-left transition-colors ${
+                    active
+                      ? "border-[var(--ed-selection)] bg-[var(--ed-selection-tint)]"
+                      : "border-[var(--ed-border)] bg-[var(--ed-surface)] hover:border-[var(--ed-border-strong)]"
+                  }`}
                 >
-                  <div className="flex items-center gap-1.5">
-                    <input
-                      type="text"
-                      value={link.label}
-                      onChange={(e) =>
-                        onChangeData((prev) => ({
-                          ...prev,
-                          navLinks: prev.navLinks.map((n, i) =>
-                            i === idx ? { ...n, label: e.target.value } : n
-                          ),
-                        }))
-                      }
-                      placeholder="Label"
-                      className={`${inputCls} flex-1 font-medium`}
+                  <div
+                    style={{
+                      backgroundColor: darkCard ? "#0d0d10" : "#fcfcfb",
+                    }}
+                    className="mb-1.5 h-10 w-full rounded-[6px] border border-black/10 p-2 dark:border-white/10"
+                  >
+                    <div className="flex items-center gap-1">
+                      <span
+                        className={`h-2 w-2 rounded-[2px] ${
+                          darkCard ? "bg-white/25" : "bg-black/20"
+                        }`}
+                      />
+                      <span
+                        className={`h-1.5 w-8 rounded-full ${
+                          darkCard ? "bg-white/75" : "bg-black/75"
+                        }`}
+                      />
+                    </div>
+                    <div
+                      className={`mt-1.5 h-1 w-11 rounded-full ${
+                        darkCard ? "bg-white/20" : "bg-black/15"
+                      }`}
                     />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onChangeData((prev) => ({
-                          ...prev,
-                          navLinks: prev.navLinks.filter((_, i) => i !== idx),
-                        }))
-                      }
-                      aria-label={`Remove ${link.label}`}
-                      className="ed-press inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-error-tint)] hover:text-[var(--color-error-text)]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
                   </div>
-                  <IconInput
-                    icon={Link2}
+                  <div className="flex items-center justify-between px-0.5">
+                    <span className="text-[11.5px] font-medium capitalize text-[var(--color-text-heading)]">
+                      {mode}
+                    </span>
+                    {active && (
+                      <Check
+                        className="h-3 w-3 text-[var(--ed-selection)]"
+                        strokeWidth={2.5}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </InspectorGroup>
+
+        <InspectorGroup title="Layout">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-[12px]">
+              <span className="text-[var(--color-text-muted)]">
+                Visible sections
+              </span>
+              <span className="font-mono text-[11.5px] font-medium text-[var(--color-text-heading)] tabular-nums">
+                {visibleCount} / {total}
+              </span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--ed-input-bg)]">
+              <div
+                style={{ width: `${pct}%` }}
+                className="h-full rounded-full bg-[var(--ed-selection)] transition-[width] duration-200"
+              />
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              onChangeData((prev) => ({
+                ...prev,
+                sectionOrder: [...DEFAULT_SECTION_ORDER],
+                hiddenSections: [],
+              }))
+            }
+            className="ed-press inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[7px] border border-[var(--ed-border)] bg-[var(--ed-surface)] text-[12px] font-medium text-[var(--color-text-secondary)] hover:border-[var(--ed-border-strong)] hover:text-[var(--color-text-heading)]"
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Reset order &amp; visibility</span>
+          </button>
+        </InspectorGroup>
+      </div>
+    );
+  };
+
+  /* ---------- Section Tab Content ---------- */
+  const renderSectionTab = () => {
+    if (!selectedSectionId) return renderPageTab();
+
+    switch (selectedSectionId) {
+      case "navbar": {
+        const activeNavIdx = activeDetailId !== null ? Number(activeDetailId) : null;
+        const activeLink =
+          activeNavIdx !== null ? data.navLinks[activeNavIdx] ?? null : null;
+
+        if (activeLink && activeNavIdx !== null) {
+          return (
+            <div className="ed-drill-in">
+              <DetailHeader
+                backLabel="Navbar"
+                onBack={() => setDetailTarget(null)}
+                actions={
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onChangeData((prev) => ({
+                        ...prev,
+                        navLinks: prev.navLinks.filter((_, i) => i !== activeNavIdx),
+                      }));
+                      setDetailTarget(null);
+                    }}
+                    aria-label={`Delete ${activeLink.label}`}
+                    className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-error-tint)] hover:text-[var(--color-error-text)]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                }
+              />
+              <InspectorGroup title="Link details">
+                <PropRow label="Label">
+                  <input
                     type="text"
-                    value={link.href}
+                    value={activeLink.label}
                     onChange={(e) =>
                       onChangeData((prev) => ({
                         ...prev,
                         navLinks: prev.navLinks.map((n, i) =>
-                          i === idx ? { ...n, href: e.target.value } : n
+                          i === activeNavIdx ? { ...n, label: e.target.value } : n
                         ),
                       }))
                     }
-                    placeholder="#projects or https://..."
-                    className="font-mono text-[11.5px]"
+                    placeholder="Projects"
+                    className="ed-prop-input h-8 px-2.5"
                   />
-                </div>
+                </PropRow>
+                <PropRow label="Target">
+                  <input
+                    type="text"
+                    value={activeLink.href}
+                    onChange={(e) =>
+                      onChangeData((prev) => ({
+                        ...prev,
+                        navLinks: prev.navLinks.map((n, i) =>
+                          i === activeNavIdx ? { ...n, href: e.target.value } : n
+                        ),
+                      }))
+                    }
+                    placeholder="#projects or https://…"
+                    className="ed-prop-input h-8 px-2.5 font-mono text-[12px]"
+                  />
+                </PropRow>
+              </InspectorGroup>
+            </div>
+          );
+        }
+
+        return (
+          <InspectorGroup
+            title={`Links (${data.navLinks.length})`}
+            action={
+              <button
+                type="button"
+                onClick={() => {
+                  const nextIdx = data.navLinks.length;
+                  onChangeData((prev) => ({
+                    ...prev,
+                    navLinks: [...prev.navLinks, { label: "New Link", href: "#contact" }],
+                  }));
+                  setDetailTarget({ section: "navbar", id: String(nextIdx) });
+                }}
+                className="ed-press inline-flex h-6 cursor-pointer items-center gap-1 rounded-md px-1.5 text-[11.5px] font-medium text-[var(--ed-selection)] hover:bg-[var(--ed-selection-tint)]"
+              >
+                <Plus className="h-3 w-3" aria-hidden="true" />
+                <span>Add</span>
+              </button>
+            }
+          >
+            <div className="-mx-1.5 space-y-0.5">
+              {data.navLinks.map((link, idx) => (
+                <button
+                  key={`${link.label}-${idx}`}
+                  type="button"
+                  onClick={() =>
+                    setDetailTarget({ section: "navbar", id: String(idx) })
+                  }
+                  className="ed-list-row flex w-full cursor-pointer items-center justify-between gap-2 px-2 py-2 text-left"
+                >
+                  <span className="truncate text-[12.5px] font-medium text-[var(--color-text-heading)]">
+                    {link.label || "Untitled"}
+                  </span>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <span className="max-w-[110px] truncate font-mono text-[11px] text-[var(--color-text-muted)]">
+                      {summarizeUrl(link.href)}
+                    </span>
+                    <ChevronRight
+                      className="h-3.5 w-3.5 text-[var(--color-text-muted)]"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </button>
               ))}
             </div>
-          </PropertyCard>
+          </InspectorGroup>
         );
+      }
 
       case "about":
         return (
-          <div className="space-y-3">
-            <PropertyCard title="Identity">
-              <div className="grid grid-cols-2 gap-2">
-                <Field label="Greeting">
-                  <input
-                    type="text"
-                    value={data.hero.greeting}
-                    onChange={(e) =>
-                      onChangeData((prev) => ({
-                        ...prev,
-                        hero: { ...prev.hero, greeting: e.target.value },
-                      }))
-                    }
-                    className={inputCls}
-                  />
-                </Field>
-                <Field label="Display Name">
-                  <input
-                    type="text"
-                    value={data.hero.firstName}
-                    onChange={(e) =>
-                      onChangeData((prev) => ({
-                        ...prev,
-                        hero: {
-                          ...prev.hero,
-                          firstName: e.target.value,
-                          fullName: e.target.value,
-                        },
-                      }))
-                    }
-                    className={inputCls}
-                  />
-                </Field>
-              </div>
-            </PropertyCard>
+          <div className="divide-y divide-[var(--ed-border)]">
+            <InspectorGroup title="Identity">
+              <PropRow label="Greeting">
+                <input
+                  type="text"
+                  value={data.hero.greeting}
+                  onChange={(e) =>
+                    onChangeData((prev) => ({
+                      ...prev,
+                      hero: { ...prev.hero, greeting: e.target.value },
+                    }))
+                  }
+                  placeholder="Hey, I'm"
+                  className="ed-prop-input h-8 px-2.5"
+                />
+              </PropRow>
+              <PropRow label="Name">
+                <input
+                  type="text"
+                  value={data.hero.firstName}
+                  onChange={(e) =>
+                    onChangeData((prev) => ({
+                      ...prev,
+                      hero: {
+                        ...prev.hero,
+                        firstName: e.target.value,
+                        fullName: e.target.value,
+                      },
+                    }))
+                  }
+                  placeholder="Your name"
+                  className="ed-prop-input h-8 px-2.5"
+                />
+              </PropRow>
+            </InspectorGroup>
 
-            {/* Avatar Preview + Inputs Card */}
-            <PropertyCard title="Avatar Badge">
+            <InspectorGroup title="Avatar">
               <div className="flex items-center gap-3">
-                <div className="relative flex h-12 w-12 shrink-0 -rotate-6 items-center justify-center overflow-hidden rounded-[13px] border border-[var(--ed-border-strong)] bg-[var(--ed-panel-bg)] shadow-xs">
+                <div className="flex h-12 w-12 shrink-0 -rotate-6 items-center justify-center overflow-hidden rounded-[13px] border border-[var(--ed-border-strong)] bg-[var(--ed-surface)]">
                   {data.hero.avatarUrl ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
@@ -664,61 +1083,89 @@ export function InspectorPanel({
                   )}
                 </div>
 
-                <div className="min-w-0 flex-1 space-y-2">
-                  <Field label="Initials" hint="fallback">
-                    <input
-                      type="text"
-                      maxLength={3}
-                      value={data.hero.avatarInitials}
-                      onChange={(e) =>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <InlineUploadPill
+                    scope="avatar"
+                    label="Upload"
+                    onUploaded={(url) =>
+                      onChangeData((prev) => ({
+                        ...prev,
+                        hero: { ...prev.hero, avatarUrl: url },
+                      }))
+                    }
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowAvatarUrlField((v) => !v)}
+                    className={`ed-press inline-flex h-7 cursor-pointer items-center gap-1 rounded-[7px] border px-2 text-[11.5px] font-medium transition-colors ${
+                      showAvatarUrlField
+                        ? "border-[var(--ed-selection)] bg-[var(--ed-selection-tint)] text-[var(--ed-selection)]"
+                        : "border-[var(--ed-border)] bg-[var(--ed-surface)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-heading)]"
+                    }`}
+                  >
+                    <Link2 className="h-3 w-3" aria-hidden="true" />
+                    <span>URL</span>
+                  </button>
+                  {data.hero.avatarUrl && (
+                    <button
+                      type="button"
+                      onClick={() =>
                         onChangeData((prev) => ({
                           ...prev,
-                          hero: {
-                            ...prev.hero,
-                            avatarInitials: e.target.value
-                              .toUpperCase()
-                              .slice(0, 3),
-                          },
+                          hero: { ...prev.hero, avatarUrl: undefined },
                         }))
                       }
-                      className={`${inputCls} font-mono uppercase`}
-                    />
-                  </Field>
+                      aria-label="Remove avatar photo"
+                      title="Remove photo"
+                      className="ed-press inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[7px] text-[var(--color-text-muted)] hover:bg-[var(--color-error-tint)] hover:text-[var(--color-error-text)]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
               </div>
 
-              <Field label="Image URL" hint="optional">
-                <IconInput
-                  icon={Link2}
-                  type="url"
-                  value={data.hero.avatarUrl ?? ""}
+              {(showAvatarUrlField || Boolean(data.hero.avatarUrl)) && (
+                <PropRow label="Image URL">
+                  <input
+                    type="url"
+                    value={data.hero.avatarUrl ?? ""}
+                    onChange={(e) =>
+                      onChangeData((prev) => ({
+                        ...prev,
+                        hero: {
+                          ...prev.hero,
+                          avatarUrl: e.target.value.trim() || undefined,
+                        },
+                      }))
+                    }
+                    placeholder="https://…"
+                    className="ed-prop-input h-8 px-2.5 font-mono text-[11.5px]"
+                  />
+                </PropRow>
+              )}
+
+              <PropRow label="Initials">
+                <input
+                  type="text"
+                  maxLength={3}
+                  value={data.hero.avatarInitials}
                   onChange={(e) =>
                     onChangeData((prev) => ({
                       ...prev,
                       hero: {
                         ...prev.hero,
-                        avatarUrl: e.target.value.trim() || undefined,
+                        avatarInitials: e.target.value.toUpperCase().slice(0, 3),
                       },
                     }))
                   }
-                  placeholder="https://..."
+                  placeholder="VP"
+                  className="ed-prop-input h-8 w-20 px-2.5 font-mono uppercase"
                 />
-              </Field>
-            </PropertyCard>
+              </PropRow>
+            </InspectorGroup>
 
-            {/* Bio Tip */}
-            <div className="flex items-start gap-2 rounded-[10px] border border-[var(--ed-selection)]/20 bg-[var(--ed-selection-tint)] px-3 py-2.5 text-[11px] leading-relaxed text-[var(--color-text-secondary)]">
-              <Sparkles
-                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--ed-selection)]"
-                aria-hidden="true"
-              />
-              <span>
-                Select any text inside the bio on the canvas to open the floating
-                rich-text formatting menu.
-              </span>
-            </div>
-
-            <SocialLinksEditor
+            <CleanSocialList
               socials={data.hero.socials}
               onChange={(socials) =>
                 onChangeData((prev) => ({
@@ -732,81 +1179,12 @@ export function InspectorPanel({
 
       case "github":
         return (
-          <div className="space-y-3">
-            <PropertyCard
-              title="Heatmap Counters"
-              action={
-                <div className="flex items-center gap-[3px]" aria-hidden="true">
-                  {HEATMAP_SWATCHES.map((c) => (
-                    <span
-                      key={c}
-                      style={{ backgroundColor: c }}
-                      className="h-2.5 w-2.5 rounded-[2px]"
-                    />
-                  ))}
-                </div>
-              }
-            >
-              <div className="grid grid-cols-2 gap-2">
-                <Field label="GitHub">
-                  <input
-                    type="number"
-                    min={0}
-                    value={data.activity.githubTotal}
-                    onChange={(e) =>
-                      onChangeData((prev) => ({
-                        ...prev,
-                        activity: {
-                          ...prev.activity,
-                          githubTotal: Math.max(0, Number(e.target.value) || 0),
-                        },
-                      }))
-                    }
-                    className={`${inputCls} font-mono tabular-nums`}
-                  />
-                </Field>
-                <Field label="LeetCode">
-                  <input
-                    type="number"
-                    min={0}
-                    value={data.activity.leetcodeTotal}
-                    onChange={(e) =>
-                      onChangeData((prev) => ({
-                        ...prev,
-                        activity: {
-                          ...prev.activity,
-                          leetcodeTotal: Math.max(
-                            0,
-                            Number(e.target.value) || 0
-                          ),
-                        },
-                      }))
-                    }
-                    className={`${inputCls} font-mono tabular-nums`}
-                  />
-                </Field>
-              </div>
-              <Field label="Period Label">
-                <input
-                  type="text"
-                  value={data.activity.yearLabel}
-                  onChange={(e) =>
-                    onChangeData((prev) => ({
-                      ...prev,
-                      activity: { ...prev.activity, yearLabel: e.target.value },
-                    }))
-                  }
-                  placeholder="LAST 12 MONTHS"
-                  className={`${inputCls} font-mono`}
-                />
-              </Field>
-            </PropertyCard>
-
-            <div className="rounded-[10px] border border-dashed border-[var(--ed-border-strong)] bg-[var(--ed-surface)]/50 px-3 py-2.5 text-[11px] leading-relaxed text-[var(--color-text-muted)]">
-              Live GitHub &amp; LeetCode handle syncing will connect here in an
-              upcoming milestone.
-            </div>
-          </div>
+          <ActivityInspector
+            activity={data.activity}
+            onChangeData={onChangeData}
+            onConnect={onConnectActivity}
+            onDisconnect={onDisconnectActivity}
+          />
         );
 
       case "projects": {
@@ -827,7 +1205,8 @@ export function InspectorPanel({
             ...prev,
             projects: [...prev.projects, created],
           }));
-          setOpenProjectId(nextId);
+          setShowProjectUrlField(false);
+          setDetailTarget({ section: "projects", id: nextId });
         };
 
         const updateProject = (id: string, patch: Partial<VinitProject>) => {
@@ -850,272 +1229,338 @@ export function InspectorPanel({
           });
         };
 
-        const deleteProject = (id: string) => {
-          onChangeData((prev) => ({
-            ...prev,
-            projects: prev.projects.filter((p) => p.id !== id),
-          }));
-        };
+        const activeProjectIdx = activeDetailId
+          ? data.projects.findIndex((p) => p.id === activeDetailId)
+          : -1;
+        const activeProject =
+          activeProjectIdx >= 0 ? data.projects[activeProjectIdx] : null;
+
+        if (activeProject) {
+          return (
+            <div className="ed-drill-in divide-y divide-[var(--ed-border)]">
+              <DetailHeader
+                backLabel="Projects"
+                onBack={() => setDetailTarget(null)}
+                actions={
+                  <>
+                    <button
+                      type="button"
+                      disabled={activeProjectIdx === 0}
+                      onClick={() => moveProject(activeProjectIdx, -1)}
+                      aria-label="Move project up"
+                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-hover-ghost)] hover:text-[var(--color-text-heading)] disabled:opacity-30"
+                    >
+                      <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={activeProjectIdx === data.projects.length - 1}
+                      onClick={() => moveProject(activeProjectIdx, 1)}
+                      aria-label="Move project down"
+                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-hover-ghost)] hover:text-[var(--color-text-heading)] disabled:opacity-30"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onChangeData((prev) => ({
+                          ...prev,
+                          projects: prev.projects.filter(
+                            (p) => p.id !== activeProject.id
+                          ),
+                        }));
+                        setDetailTarget(null);
+                      }}
+                      aria-label={`Delete ${activeProject.title}`}
+                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-error-tint)] hover:text-[var(--color-error-text)]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </>
+                }
+              />
+
+              <InspectorGroup title="Basics">
+                <PropRow label="Title">
+                  <input
+                    type="text"
+                    value={activeProject.title}
+                    onChange={(e) =>
+                      updateProject(activeProject.id, { title: e.target.value })
+                    }
+                    className="ed-prop-input h-8 px-2.5 font-medium"
+                  />
+                </PropRow>
+                <PropStack label="Description">
+                  <textarea
+                    rows={3}
+                    value={activeProject.description}
+                    onChange={(e) =>
+                      updateProject(activeProject.id, {
+                        description: e.target.value,
+                      })
+                    }
+                    className="ed-prop-input resize-y px-2.5 py-2 leading-relaxed"
+                  />
+                </PropStack>
+              </InspectorGroup>
+
+              <InspectorGroup title="Cover">
+                <div
+                  style={{
+                    background: activeProject.imageSrc
+                      ? undefined
+                      : `linear-gradient(135deg, ${activeProject.accentFrom}, ${activeProject.accentTo})`,
+                  }}
+                  className="relative aspect-[16/9] w-full overflow-hidden rounded-[9px] border border-[var(--ed-border)]"
+                >
+                  {activeProject.imageSrc ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={activeProject.imageSrc}
+                      alt={activeProject.title}
+                      className="h-full w-full object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+                    />
+                  ) : (
+                    <div className="flex h-full items-end p-3">
+                      <span className="font-mono text-[12px] font-semibold text-white/90">
+                        {activeProject.title || "Preview"}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <InlineUploadPill
+                    scope="project"
+                    label="Upload cover"
+                    onUploaded={(url) =>
+                      updateProject(activeProject.id, { imageSrc: url })
+                    }
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowProjectUrlField((v) => !v)}
+                    className={`ed-press inline-flex h-7 cursor-pointer items-center gap-1 rounded-[7px] border px-2 text-[11.5px] font-medium transition-colors ${
+                      showProjectUrlField
+                        ? "border-[var(--ed-selection)] bg-[var(--ed-selection-tint)] text-[var(--ed-selection)]"
+                        : "border-[var(--ed-border)] bg-[var(--ed-surface)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-heading)]"
+                    }`}
+                  >
+                    <Link2 className="h-3 w-3" aria-hidden="true" />
+                    <span>URL</span>
+                  </button>
+                  {activeProject.imageSrc && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateProject(activeProject.id, { imageSrc: undefined })
+                      }
+                      aria-label="Remove cover image"
+                      title="Remove cover image"
+                      className="ed-press inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[7px] text-[var(--color-text-muted)] hover:bg-[var(--color-error-tint)] hover:text-[var(--color-error-text)]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+
+                {(showProjectUrlField || Boolean(activeProject.imageSrc)) && (
+                  <PropRow label="Image URL">
+                    <input
+                      type="url"
+                      value={activeProject.imageSrc ?? ""}
+                      onChange={(e) =>
+                        updateProject(activeProject.id, {
+                          imageSrc: e.target.value.trim() || undefined,
+                        })
+                      }
+                      placeholder="https://…"
+                      className="ed-prop-input h-8 px-2.5 font-mono text-[11.5px]"
+                    />
+                  </PropRow>
+                )}
+
+                <PropRow label="Gradient">
+                  <div className="flex items-center gap-1.5">
+                    {PROJECT_GRADIENTS.map((g) => {
+                      const active =
+                        !activeProject.imageSrc &&
+                        activeProject.accentFrom === g.from &&
+                        activeProject.accentTo === g.to;
+                      return (
+                        <button
+                          key={g.label}
+                          type="button"
+                          title={g.label}
+                          aria-label={`Use ${g.label} gradient`}
+                          onClick={() =>
+                            updateProject(activeProject.id, {
+                              imageSrc: undefined,
+                              accentFrom: g.from,
+                              accentTo: g.to,
+                            })
+                          }
+                          style={{
+                            background: `linear-gradient(135deg, ${g.from}, ${g.to})`,
+                          }}
+                          className={`ed-press flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border border-white/20 ${
+                            active
+                              ? "ring-2 ring-[var(--ed-selection)] ring-offset-2 ring-offset-[var(--ed-panel-bg)]"
+                              : ""
+                          }`}
+                        >
+                          {active && (
+                            <Check className="h-2.5 w-2.5 text-white" strokeWidth={2.5} />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </PropRow>
+              </InspectorGroup>
+
+              <InspectorGroup title="Links & metadata">
+                <PropRow label="Live URL">
+                  <input
+                    type="url"
+                    value={activeProject.liveHref ?? ""}
+                    onChange={(e) =>
+                      updateProject(activeProject.id, {
+                        liveHref: e.target.value.trim() || undefined,
+                      })
+                    }
+                    placeholder="https://yourapp.dev"
+                    className="ed-prop-input h-8 px-2.5 font-mono text-[11.5px]"
+                  />
+                </PropRow>
+                <PropRow label="Repo URL">
+                  <input
+                    type="url"
+                    value={activeProject.repoHref}
+                    onChange={(e) =>
+                      updateProject(activeProject.id, {
+                        repoHref: e.target.value,
+                      })
+                    }
+                    placeholder="https://github.com/…"
+                    className="ed-prop-input h-8 px-2.5 font-mono text-[11.5px]"
+                  />
+                </PropRow>
+                <PropRow label="Badge">
+                  <input
+                    type="text"
+                    value={activeProject.badge ?? ""}
+                    onChange={(e) =>
+                      updateProject(activeProject.id, {
+                        badge: e.target.value || undefined,
+                      })
+                    }
+                    placeholder="300+ users"
+                    className="ed-prop-input h-8 px-2.5"
+                  />
+                </PropRow>
+                <PropRow label="Stars">
+                  <input
+                    type="number"
+                    min={0}
+                    value={activeProject.stars ?? 0}
+                    onChange={(e) =>
+                      updateProject(activeProject.id, {
+                        stars: Math.max(0, Number(e.target.value) || 0),
+                      })
+                    }
+                    className="ed-prop-input h-8 w-24 px-2.5 font-mono tabular-nums"
+                  />
+                </PropRow>
+              </InspectorGroup>
+
+              <InspectorGroup title="Tech stack">
+                <TechChipsEditor
+                  chips={activeProject.stack}
+                  onChange={(stack) =>
+                    updateProject(activeProject.id, { stack })
+                  }
+                />
+              </InspectorGroup>
+            </div>
+          );
+        }
 
         return (
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between px-0.5">
-              <span className="text-[10.5px] font-semibold tracking-[0.06em] uppercase text-[var(--color-text-muted)]">
-                Cards ({data.projects.length})
-              </span>
+          <InspectorGroup
+            title={`Projects (${data.projects.length})`}
+            action={
               <button
                 type="button"
                 onClick={addProject}
-                className="ed-press inline-flex h-7 cursor-pointer items-center gap-1 rounded-[7px] bg-[var(--ed-selection)] px-2.5 text-[11px] font-semibold text-white shadow-xs hover:brightness-110"
+                className="ed-press inline-flex h-6 cursor-pointer items-center gap-1 rounded-md px-1.5 text-[11.5px] font-medium text-[var(--ed-selection)] hover:bg-[var(--ed-selection-tint)]"
               >
-                <Plus className="h-3 w-3" />
-                <span>Add Project</span>
+                <Plus className="h-3 w-3" aria-hidden="true" />
+                <span>Add</span>
               </button>
-            </div>
-
-            <div className="space-y-2">
-              {data.projects.map((project, idx) => {
-                const isOpen = openProjectId === project.id;
-                return (
-                  <div
-                    key={project.id}
-                    className="ed-card ed-card-interactive overflow-hidden"
+            }
+          >
+            <div className="-mx-1.5 space-y-1">
+              {data.projects.map((project) => (
+                <button
+                  key={project.id}
+                  type="button"
+                  onClick={() => {
+                    setShowProjectUrlField(false);
+                    setDetailTarget({ section: "projects", id: project.id });
+                  }}
+                  className="ed-list-row flex w-full cursor-pointer items-center gap-2.5 px-2 py-2 text-left"
+                >
+                  <span
+                    style={{
+                      background: project.imageSrc
+                        ? undefined
+                        : `linear-gradient(135deg, ${project.accentFrom}, ${project.accentTo})`,
+                    }}
+                    className="h-8 w-11 shrink-0 overflow-hidden rounded-[6px] border border-[var(--ed-border)]"
                   >
-                    <div className="flex items-center justify-between gap-1.5 px-2.5 py-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setOpenProjectId(isOpen ? null : project.id)
-                        }
-                        className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
-                      >
-                        {/* Mini Cover / Gradient Swatch */}
-                        <span
-                          style={{
-                            background: project.imageSrc
-                              ? undefined
-                              : `linear-gradient(135deg, ${project.accentFrom}, ${project.accentTo})`,
-                          }}
-                          className="relative h-6 w-6 shrink-0 overflow-hidden rounded-[6px] border border-white/15 shadow-2xs"
-                        >
-                          {project.imageSrc && (
-                            /* eslint-disable-next-line @next/next/no-img-element */
-                            <img
-                              src={project.imageSrc}
-                              alt=""
-                              className="h-full w-full object-cover"
-                            />
-                          )}
-                        </span>
-
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-[12px] font-semibold leading-tight text-[var(--color-text-heading)]">
-                            {project.title || "Untitled Project"}
-                          </p>
-                          <p className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] text-[var(--color-text-muted)]">
-                            <span>{project.stack.length} tags</span>
-                            {typeof project.stars === "number" &&
-                              project.stars > 0 && (
-                                <>
-                                  <span>·</span>
-                                  <span className="inline-flex items-center gap-0.5">
-                                    <Star className="h-2.5 w-2.5 fill-current" />
-                                    {project.stars}
-                                  </span>
-                                </>
-                              )}
-                          </p>
-                        </div>
-
-                        <ChevronDown
-                          className={`h-3.5 w-3.5 shrink-0 text-[var(--color-text-muted)] transition-transform duration-200 ${
-                            isOpen ? "rotate-180" : ""
-                          }`}
-                        />
-                      </button>
-
-                      <div className="flex shrink-0 items-center gap-0.5 border-l border-[var(--ed-border)] pl-1">
-                        <button
-                          type="button"
-                          disabled={idx === 0}
-                          onClick={() => moveProject(idx, -1)}
-                          aria-label="Move project up"
-                          className="ed-press inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-hover-ghost)] hover:text-[var(--color-text-heading)] disabled:opacity-25"
-                        >
-                          <ArrowUp className="h-3 w-3" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={idx === data.projects.length - 1}
-                          onClick={() => moveProject(idx, 1)}
-                          aria-label="Move project down"
-                          className="ed-press inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-hover-ghost)] hover:text-[var(--color-text-heading)] disabled:opacity-25"
-                        >
-                          <ArrowDown className="h-3 w-3" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteProject(project.id)}
-                          aria-label={`Delete ${project.title}`}
-                          className="ed-press inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-error-tint)] hover:text-[var(--color-error-text)]"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="ed-acc-body" data-open={isOpen}>
-                      <div className="ed-acc-inner">
-                        <div className="space-y-2.5 border-t border-[var(--ed-border)] px-3 py-3">
-                          <Field label="Title">
-                            <input
-                              type="text"
-                              value={project.title}
-                              onChange={(e) =>
-                                updateProject(project.id, {
-                                  title: e.target.value,
-                                })
-                              }
-                              className={inputCls}
-                            />
-                          </Field>
-                          <Field label="Description">
-                            <textarea
-                              rows={3}
-                              value={project.description}
-                              onChange={(e) =>
-                                updateProject(project.id, {
-                                  description: e.target.value,
-                                })
-                              }
-                              className={textareaCls}
-                            />
-                          </Field>
-                          <Field label="Live URL" hint="optional">
-                            <IconInput
-                              icon={Globe}
-                              type="url"
-                              value={project.liveHref ?? ""}
-                              onChange={(e) =>
-                                updateProject(project.id, {
-                                  liveHref: e.target.value.trim() || undefined,
-                                })
-                              }
-                              placeholder="https://myproject.dev"
-                            />
-                          </Field>
-                          <Field label="Repository URL">
-                            <IconInput
-                              icon={Link2}
-                              type="url"
-                              value={project.repoHref}
-                              onChange={(e) =>
-                                updateProject(project.id, {
-                                  repoHref: e.target.value,
-                                })
-                              }
-                              placeholder="https://github.com/..."
-                            />
-                          </Field>
-                          <div className="grid grid-cols-2 gap-2">
-                            <Field label="Ribbon Badge" hint="optional">
-                              <input
-                                type="text"
-                                value={project.badge ?? ""}
-                                onChange={(e) =>
-                                  updateProject(project.id, {
-                                    badge: e.target.value || undefined,
-                                  })
-                                }
-                                placeholder="Winner / OSS"
-                                className={inputCls}
-                              />
-                            </Field>
-                            <Field label="GitHub Stars">
-                              <input
-                                type="number"
-                                min={0}
-                                value={project.stars ?? 0}
-                                onChange={(e) =>
-                                  updateProject(project.id, {
-                                    stars: Math.max(
-                                      0,
-                                      Number(e.target.value) || 0
-                                    ),
-                                  })
-                                }
-                                className={`${inputCls} font-mono tabular-nums`}
-                              />
-                            </Field>
-                          </div>
-                          <Field label="Cover Image URL" hint="optional">
-                            <IconInput
-                              icon={Link2}
-                              type="url"
-                              value={project.imageSrc ?? ""}
-                              onChange={(e) =>
-                                updateProject(project.id, {
-                                  imageSrc: e.target.value.trim() || undefined,
-                                })
-                              }
-                              placeholder="https://..."
-                            />
-                          </Field>
-                          <Field label="Cover Gradient">
-                            <div className="flex flex-wrap gap-1.5">
-                              {PROJECT_GRADIENTS.map((g) => {
-                                const active =
-                                  project.accentFrom === g.from &&
-                                  project.accentTo === g.to;
-                                return (
-                                  <button
-                                    key={g.label}
-                                    type="button"
-                                    title={g.label}
-                                    aria-label={`Gradient ${g.label}`}
-                                    onClick={() =>
-                                      updateProject(project.id, {
-                                        accentFrom: g.from,
-                                        accentTo: g.to,
-                                      })
-                                    }
-                                    style={{
-                                      background: `linear-gradient(135deg, ${g.from}, ${g.to})`,
-                                    }}
-                                    className={`ed-press flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-white/20 ${
-                                      active
-                                        ? "ring-2 ring-[var(--ed-selection)] ring-offset-2 ring-offset-[var(--ed-surface)]"
-                                        : "hover:scale-105"
-                                    }`}
-                                  >
-                                    {active && (
-                                      <Check
-                                        className="h-3 w-3 text-white"
-                                        strokeWidth={2.5}
-                                      />
-                                    )}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </Field>
-                          <Field label="Tech Stack">
-                            <TechChipsEditor
-                              chips={project.stack}
-                              onChange={(stack) =>
-                                updateProject(project.id, { stack })
-                              }
-                              placeholder="Add tech & press Enter"
-                            />
-                          </Field>
-                        </div>
-                      </div>
-                    </div>
+                    {project.imageSrc && (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={project.imageSrc}
+                        alt=""
+                        className="h-full w-full object-cover"
+                      />
+                    )}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[12.5px] font-medium leading-tight text-[var(--color-text-heading)]">
+                      {project.title || "Untitled project"}
+                    </p>
+                    <p className="mt-0.5 flex items-center gap-1.5 font-mono text-[10.5px] text-[var(--color-text-muted)]">
+                      <span>{project.stack.length} tags</span>
+                      {typeof project.stars === "number" && project.stars > 0 && (
+                        <>
+                          <span>·</span>
+                          <span className="inline-flex items-center gap-0.5">
+                            <Star className="h-2.5 w-2.5 fill-current" />
+                            {project.stars}
+                          </span>
+                        </>
+                      )}
+                      {project.liveHref && (
+                        <>
+                          <span>·</span>
+                          <span>Live</span>
+                        </>
+                      )}
+                    </p>
                   </div>
-                );
-              })}
+                  <ChevronRight
+                    className="h-3.5 w-3.5 shrink-0 text-[var(--color-text-muted)]"
+                    aria-hidden="true"
+                  />
+                </button>
+              ))}
             </div>
-          </div>
+          </InspectorGroup>
         );
       }
 
@@ -1133,7 +1578,7 @@ export function InspectorPanel({
             ...prev,
             blogs: [...prev.blogs, created],
           }));
-          setOpenBlogId(nextId);
+          setDetailTarget({ section: "blogs", id: nextId });
         };
 
         const updateBlog = (id: string, patch: Partial<VinitBlog>) => {
@@ -1145,121 +1590,120 @@ export function InspectorPanel({
           }));
         };
 
+        const activeBlog = activeDetailId
+          ? data.blogs.find((b) => b.id === activeDetailId) ?? null
+          : null;
+
+        if (activeBlog) {
+          return (
+            <div className="ed-drill-in">
+              <DetailHeader
+                backLabel="Blogs"
+                onBack={() => setDetailTarget(null)}
+                actions={
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onChangeData((prev) => ({
+                        ...prev,
+                        blogs: prev.blogs.filter((b) => b.id !== activeBlog.id),
+                      }));
+                      setDetailTarget(null);
+                    }}
+                    aria-label={`Delete ${activeBlog.title}`}
+                    className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-error-tint)] hover:text-[var(--color-error-text)]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                }
+              />
+              <InspectorGroup title="Article details">
+                <PropStack label="Title">
+                  <input
+                    type="text"
+                    value={activeBlog.title}
+                    onChange={(e) =>
+                      updateBlog(activeBlog.id, { title: e.target.value })
+                    }
+                    className="ed-prop-input h-8 px-2.5 font-medium"
+                  />
+                </PropStack>
+                <PropRow label="Read time">
+                  <input
+                    type="text"
+                    value={activeBlog.readTime}
+                    onChange={(e) =>
+                      updateBlog(activeBlog.id, { readTime: e.target.value })
+                    }
+                    className="ed-prop-input h-8 px-2.5"
+                  />
+                </PropRow>
+                <PropRow label="URL">
+                  <input
+                    type="url"
+                    value={activeBlog.href}
+                    onChange={(e) =>
+                      updateBlog(activeBlog.id, { href: e.target.value })
+                    }
+                    placeholder="https://…"
+                    className="ed-prop-input h-8 px-2.5 font-mono text-[11.5px]"
+                  />
+                </PropRow>
+                <PropStack label="Summary">
+                  <textarea
+                    rows={4}
+                    value={activeBlog.description}
+                    onChange={(e) =>
+                      updateBlog(activeBlog.id, { description: e.target.value })
+                    }
+                    className="ed-prop-input resize-y px-2.5 py-2 leading-relaxed"
+                  />
+                </PropStack>
+              </InspectorGroup>
+            </div>
+          );
+        }
+
         return (
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between px-0.5">
-              <span className="text-[10.5px] font-semibold tracking-[0.06em] uppercase text-[var(--color-text-muted)]">
-                Posts ({data.blogs.length})
-              </span>
+          <InspectorGroup
+            title={`Posts (${data.blogs.length})`}
+            action={
               <button
                 type="button"
                 onClick={addBlog}
-                className="ed-press inline-flex h-7 cursor-pointer items-center gap-1 rounded-[7px] bg-[var(--ed-selection)] px-2.5 text-[11px] font-semibold text-white shadow-xs hover:brightness-110"
+                className="ed-press inline-flex h-6 cursor-pointer items-center gap-1 rounded-md px-1.5 text-[11.5px] font-medium text-[var(--ed-selection)] hover:bg-[var(--ed-selection-tint)]"
               >
-                <Plus className="h-3 w-3" />
-                <span>Add Post</span>
+                <Plus className="h-3 w-3" aria-hidden="true" />
+                <span>Add</span>
               </button>
-            </div>
-
-            <div className="space-y-2">
-              {data.blogs.map((blog) => {
-                const isOpen = openBlogId === blog.id;
-                return (
-                  <div
-                    key={blog.id}
-                    className="ed-card ed-card-interactive overflow-hidden"
-                  >
-                    <div className="flex items-center justify-between gap-1.5 px-2.5 py-2">
-                      <button
-                        type="button"
-                        onClick={() => setOpenBlogId(isOpen ? null : blog.id)}
-                        className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
-                      >
-                        <ChevronDown
-                          className={`h-3.5 w-3.5 shrink-0 text-[var(--color-text-muted)] transition-transform duration-200 ${
-                            isOpen ? "rotate-180" : ""
-                          }`}
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-[12px] font-semibold leading-tight text-[var(--color-text-heading)]">
-                            {blog.title || "Untitled Post"}
-                          </p>
-                          <p className="mt-0.5 font-mono text-[10px] text-[var(--color-text-muted)]">
-                            {blog.readTime}
-                          </p>
-                        </div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onChangeData((prev) => ({
-                            ...prev,
-                            blogs: prev.blogs.filter((b) => b.id !== blog.id),
-                          }))
-                        }
-                        aria-label={`Delete ${blog.title}`}
-                        className="ed-press inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-error-tint)] hover:text-[var(--color-error-text)]"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                    </div>
-                    <div className="ed-acc-body" data-open={isOpen}>
-                      <div className="ed-acc-inner">
-                        <div className="space-y-2.5 border-t border-[var(--ed-border)] px-3 py-3">
-                          <Field label="Title">
-                            <input
-                              type="text"
-                              value={blog.title}
-                              onChange={(e) =>
-                                updateBlog(blog.id, { title: e.target.value })
-                              }
-                              className={inputCls}
-                            />
-                          </Field>
-                          <Field label="Summary">
-                            <textarea
-                              rows={3}
-                              value={blog.description}
-                              onChange={(e) =>
-                                updateBlog(blog.id, {
-                                  description: e.target.value,
-                                })
-                              }
-                              className={textareaCls}
-                            />
-                          </Field>
-                          <div className="grid grid-cols-2 gap-2">
-                            <Field label="Read Time">
-                              <input
-                                type="text"
-                                value={blog.readTime}
-                                onChange={(e) =>
-                                  updateBlog(blog.id, {
-                                    readTime: e.target.value,
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                            <Field label="Article URL">
-                              <input
-                                type="url"
-                                value={blog.href}
-                                onChange={(e) =>
-                                  updateBlog(blog.id, { href: e.target.value })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
+            }
+          >
+            <div className="-mx-1.5 space-y-0.5">
+              {data.blogs.map((blog) => (
+                <button
+                  key={blog.id}
+                  type="button"
+                  onClick={() =>
+                    setDetailTarget({ section: "blogs", id: blog.id })
+                  }
+                  className="ed-list-row flex w-full cursor-pointer items-center gap-2 px-2 py-2 text-left"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[12.5px] font-medium leading-tight text-[var(--color-text-heading)]">
+                      {blog.title || "Untitled post"}
+                    </p>
+                    <p className="mt-0.5 truncate font-mono text-[10.5px] text-[var(--color-text-muted)]">
+                      {blog.readTime} · {summarizeUrl(blog.href)}
+                    </p>
                   </div>
-                );
-              })}
+                  <ChevronRight
+                    className="h-3.5 w-3.5 shrink-0 text-[var(--color-text-muted)]"
+                    aria-hidden="true"
+                  />
+                </button>
+              ))}
             </div>
-          </div>
+          </InspectorGroup>
         );
       }
 
@@ -1279,13 +1723,10 @@ export function InspectorPanel({
             ...prev,
             achievements: [...prev.achievements, created],
           }));
-          setOpenAchievementId(nextId);
+          setDetailTarget({ section: "achievements", id: nextId });
         };
 
-        const updateAchievement = (
-          id: string,
-          patch: Partial<VinitAchievement>
-        ) => {
+        const updateItem = (id: string, patch: Partial<VinitAchievement>) => {
           onChangeData((prev) => ({
             ...prev,
             achievements: prev.achievements.map((a) =>
@@ -1294,189 +1735,174 @@ export function InspectorPanel({
           }));
         };
 
+        const activeAch = activeDetailId
+          ? data.achievements.find((a) => a.id === activeDetailId) ?? null
+          : null;
+
+        if (activeAch) {
+          return (
+            <div className="ed-drill-in">
+              <DetailHeader
+                backLabel="Achievements"
+                onBack={() => setDetailTarget(null)}
+                actions={
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onChangeData((prev) => ({
+                        ...prev,
+                        achievements: prev.achievements.filter(
+                          (a) => a.id !== activeAch.id
+                        ),
+                      }));
+                      setDetailTarget(null);
+                    }}
+                    aria-label={`Delete ${activeAch.title}`}
+                    className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-error-tint)] hover:text-[var(--color-error-text)]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                }
+              />
+              <InspectorGroup title="Entry details">
+                <PropRow label="Award">
+                  <input
+                    type="text"
+                    value={activeAch.award}
+                    onChange={(e) =>
+                      updateItem(activeAch.id, { award: e.target.value })
+                    }
+                    className="ed-prop-input h-8 px-2.5"
+                  />
+                </PropRow>
+                <PropRow label="Event">
+                  <input
+                    type="text"
+                    value={activeAch.title}
+                    onChange={(e) =>
+                      updateItem(activeAch.id, { title: e.target.value })
+                    }
+                    className="ed-prop-input h-8 px-2.5"
+                  />
+                </PropRow>
+                <PropRow label="Location">
+                  <input
+                    type="text"
+                    value={activeAch.location}
+                    onChange={(e) =>
+                      updateItem(activeAch.id, { location: e.target.value })
+                    }
+                    className="ed-prop-input h-8 px-2.5"
+                  />
+                </PropRow>
+                <PropRow label="Year">
+                  <input
+                    type="text"
+                    value={activeAch.year}
+                    onChange={(e) =>
+                      updateItem(activeAch.id, { year: e.target.value })
+                    }
+                    className="ed-prop-input h-8 w-24 px-2.5 font-mono"
+                  />
+                </PropRow>
+                <PropRow label="Highlight">
+                  <input
+                    type="text"
+                    value={activeAch.highlight}
+                    onChange={(e) =>
+                      updateItem(activeAch.id, { highlight: e.target.value })
+                    }
+                    className="ed-prop-input h-8 px-2.5"
+                  />
+                </PropRow>
+                <PropRow label="Certificate">
+                  <input
+                    type="url"
+                    value={activeAch.certificateUrl ?? ""}
+                    onChange={(e) =>
+                      updateItem(activeAch.id, {
+                        certificateUrl: e.target.value.trim() || undefined,
+                      })
+                    }
+                    placeholder="https://…"
+                    className="ed-prop-input h-8 px-2.5 font-mono text-[11.5px]"
+                  />
+                </PropRow>
+                <PropStack label="Description">
+                  <textarea
+                    rows={3}
+                    value={activeAch.description}
+                    onChange={(e) =>
+                      updateItem(activeAch.id, { description: e.target.value })
+                    }
+                    className="ed-prop-input resize-y px-2.5 py-2 leading-relaxed"
+                  />
+                </PropStack>
+              </InspectorGroup>
+            </div>
+          );
+        }
+
         return (
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between px-0.5">
-              <span className="text-[10.5px] font-semibold tracking-[0.06em] uppercase text-[var(--color-text-muted)]">
-                Timeline ({data.achievements.length})
-              </span>
+          <InspectorGroup
+            title={`Entries (${data.achievements.length})`}
+            action={
               <button
                 type="button"
                 onClick={addAchievement}
-                className="ed-press inline-flex h-7 cursor-pointer items-center gap-1 rounded-[7px] bg-[var(--ed-selection)] px-2.5 text-[11px] font-semibold text-white shadow-xs hover:brightness-110"
+                className="ed-press inline-flex h-6 cursor-pointer items-center gap-1 rounded-md px-1.5 text-[11.5px] font-medium text-[var(--ed-selection)] hover:bg-[var(--ed-selection-tint)]"
               >
-                <Plus className="h-3 w-3" />
-                <span>Add Entry</span>
+                <Plus className="h-3 w-3" aria-hidden="true" />
+                <span>Add</span>
               </button>
-            </div>
-
-            <div className="space-y-2">
-              {data.achievements.map((item) => {
-                const isOpen = openAchievementId === item.id;
-                return (
-                  <div
-                    key={item.id}
-                    className="ed-card ed-card-interactive overflow-hidden"
-                  >
-                    <div className="flex items-center justify-between gap-1.5 px-2.5 py-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setOpenAchievementId(isOpen ? null : item.id)
-                        }
-                        className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
-                      >
-                        <ChevronDown
-                          className={`h-3.5 w-3.5 shrink-0 text-[var(--color-text-muted)] transition-transform duration-200 ${
-                            isOpen ? "rotate-180" : ""
-                          }`}
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-[12px] font-semibold leading-tight text-[var(--color-text-heading)]">
-                            {item.award} — {item.title}
-                          </p>
-                          <p className="mt-0.5 font-mono text-[10px] text-[var(--color-text-muted)]">
-                            {item.location} · {item.year}
-                          </p>
-                        </div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onChangeData((prev) => ({
-                            ...prev,
-                            achievements: prev.achievements.filter(
-                              (a) => a.id !== item.id
-                            ),
-                          }))
-                        }
-                        aria-label={`Delete ${item.title}`}
-                        className="ed-press inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-error-tint)] hover:text-[var(--color-error-text)]"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                    </div>
-                    <div className="ed-acc-body" data-open={isOpen}>
-                      <div className="ed-acc-inner">
-                        <div className="space-y-2.5 border-t border-[var(--ed-border)] px-3 py-3">
-                          <div className="grid grid-cols-2 gap-2">
-                            <Field label="Award / Role">
-                              <input
-                                type="text"
-                                value={item.award}
-                                onChange={(e) =>
-                                  updateAchievement(item.id, {
-                                    award: e.target.value,
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                            <Field label="Year">
-                              <input
-                                type="text"
-                                value={item.year}
-                                onChange={(e) =>
-                                  updateAchievement(item.id, {
-                                    year: e.target.value,
-                                  })
-                                }
-                                className={`${inputCls} font-mono`}
-                              />
-                            </Field>
-                          </div>
-                          <Field label="Title / Event">
-                            <input
-                              type="text"
-                              value={item.title}
-                              onChange={(e) =>
-                                updateAchievement(item.id, {
-                                  title: e.target.value,
-                                })
-                              }
-                              className={inputCls}
-                            />
-                          </Field>
-                          <Field label="Location">
-                            <input
-                              type="text"
-                              value={item.location}
-                              onChange={(e) =>
-                                updateAchievement(item.id, {
-                                  location: e.target.value,
-                                })
-                              }
-                              className={inputCls}
-                            />
-                          </Field>
-                          <Field label="Highlight Tag">
-                            <input
-                              type="text"
-                              value={item.highlight}
-                              onChange={(e) =>
-                                updateAchievement(item.id, {
-                                  highlight: e.target.value,
-                                })
-                              }
-                              className={inputCls}
-                            />
-                          </Field>
-                          <Field label="Description">
-                            <textarea
-                              rows={3}
-                              value={item.description}
-                              onChange={(e) =>
-                                updateAchievement(item.id, {
-                                  description: e.target.value,
-                                })
-                              }
-                              className={textareaCls}
-                            />
-                          </Field>
-                          <Field label="Certificate URL" hint="optional">
-                            <IconInput
-                              icon={Link2}
-                              type="url"
-                              value={item.certificateUrl ?? ""}
-                              onChange={(e) =>
-                                updateAchievement(item.id, {
-                                  certificateUrl:
-                                    e.target.value.trim() || undefined,
-                                })
-                              }
-                              placeholder="https://..."
-                            />
-                          </Field>
-                        </div>
-                      </div>
-                    </div>
+            }
+          >
+            <div className="-mx-1.5 space-y-0.5">
+              {data.achievements.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() =>
+                    setDetailTarget({ section: "achievements", id: item.id })
+                  }
+                  className="ed-list-row flex w-full cursor-pointer items-center gap-2 px-2 py-2 text-left"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[12.5px] font-medium leading-tight text-[var(--color-text-heading)]">
+                      {item.award} — {item.title}
+                    </p>
+                    <p className="mt-0.5 font-mono text-[10.5px] text-[var(--color-text-muted)]">
+                      {item.location} · {item.year}
+                    </p>
                   </div>
-                );
-              })}
+                  <ChevronRight
+                    className="h-3.5 w-3.5 shrink-0 text-[var(--color-text-muted)]"
+                    aria-hidden="true"
+                  />
+                </button>
+              ))}
             </div>
-          </div>
+          </InspectorGroup>
         );
       }
 
       case "tech-stack":
         return (
-          <PropertyCard title={`Skills (${data.techStack.length})`}>
+          <InspectorGroup title={`Skills (${data.techStack.length})`}>
             <TechChipsEditor
               chips={data.techStack}
               onChange={(techStack) =>
                 onChangeData((prev) => ({ ...prev, techStack }))
               }
-              placeholder="Type a skill & press Enter…"
             />
-          </PropertyCard>
+          </InspectorGroup>
         );
 
       case "contact":
         return (
-          <PropertyCard title="Direct Channels">
-            <Field label="Email Address">
-              <IconInput
-                icon={Mail}
+          <InspectorGroup title="Channels">
+            <PropRow label="Email">
+              <input
                 type="email"
                 value={data.contact.email}
                 onChange={(e) =>
@@ -1486,11 +1912,11 @@ export function InspectorPanel({
                   }))
                 }
                 placeholder="you@domain.com"
+                className="ed-prop-input h-8 px-2.5 font-mono text-[11.5px]"
               />
-            </Field>
-            <Field label="Booking / Cal.com">
-              <IconInput
-                icon={Calendar}
+            </PropRow>
+            <PropRow label="Cal.com">
+              <input
                 type="url"
                 value={data.contact.calHref}
                 onChange={(e) =>
@@ -1500,11 +1926,11 @@ export function InspectorPanel({
                   }))
                 }
                 placeholder="https://cal.com/you"
+                className="ed-prop-input h-8 px-2.5 font-mono text-[11.5px]"
               />
-            </Field>
-            <Field label="X / Twitter">
-              <IconInput
-                icon={AtSign}
+            </PropRow>
+            <PropRow label="X">
+              <input
                 type="url"
                 value={data.contact.xHref}
                 onChange={(e) =>
@@ -1513,11 +1939,12 @@ export function InspectorPanel({
                     contact: { ...prev.contact, xHref: e.target.value },
                   }))
                 }
+                placeholder="https://x.com/you"
+                className="ed-prop-input h-8 px-2.5 font-mono text-[11.5px]"
               />
-            </Field>
-            <Field label="LinkedIn">
-              <IconInput
-                icon={Briefcase}
+            </PropRow>
+            <PropRow label="LinkedIn">
+              <input
                 type="url"
                 value={data.contact.linkedinHref}
                 onChange={(e) =>
@@ -1526,16 +1953,18 @@ export function InspectorPanel({
                     contact: { ...prev.contact, linkedinHref: e.target.value },
                   }))
                 }
+                placeholder="https://linkedin.com/in/you"
+                className="ed-prop-input h-8 px-2.5 font-mono text-[11.5px]"
               />
-            </Field>
-          </PropertyCard>
+            </PropRow>
+          </InspectorGroup>
         );
 
       case "footer":
         return (
-          <div className="space-y-3">
-            <PropertyCard title="Footer Metadata">
-              <Field label="Credit Name">
+          <div className="divide-y divide-[var(--ed-border)]">
+            <InspectorGroup title="Details">
+              <PropRow label="Credit">
                 <input
                   type="text"
                   value={data.footer.creditName}
@@ -1545,43 +1974,38 @@ export function InspectorPanel({
                       footer: { ...prev.footer, creditName: e.target.value },
                     }))
                   }
-                  className={inputCls}
+                  className="ed-prop-input h-8 px-2.5"
                 />
-              </Field>
-              <div className="grid grid-cols-2 gap-2">
-                <Field label="Location">
-                  <input
-                    type="text"
-                    value={data.footer.location}
-                    onChange={(e) =>
-                      onChangeData((prev) => ({
-                        ...prev,
-                        footer: { ...prev.footer, location: e.target.value },
-                      }))
-                    }
-                    className={inputCls}
-                  />
-                </Field>
-                <Field label="Visitor Label">
-                  <input
-                    type="text"
-                    value={data.footer.visitorLabel}
-                    onChange={(e) =>
-                      onChangeData((prev) => ({
-                        ...prev,
-                        footer: {
-                          ...prev.footer,
-                          visitorLabel: e.target.value,
-                        },
-                      }))
-                    }
-                    className={`${inputCls} font-mono`}
-                  />
-                </Field>
-              </div>
-            </PropertyCard>
+              </PropRow>
+              <PropRow label="Location">
+                <input
+                  type="text"
+                  value={data.footer.location}
+                  onChange={(e) =>
+                    onChangeData((prev) => ({
+                      ...prev,
+                      footer: { ...prev.footer, location: e.target.value },
+                    }))
+                  }
+                  className="ed-prop-input h-8 px-2.5"
+                />
+              </PropRow>
+              <PropRow label="Visitors">
+                <input
+                  type="text"
+                  value={data.footer.visitorLabel}
+                  onChange={(e) =>
+                    onChangeData((prev) => ({
+                      ...prev,
+                      footer: { ...prev.footer, visitorLabel: e.target.value },
+                    }))
+                  }
+                  className="ed-prop-input h-8 px-2.5 font-mono text-[12px]"
+                />
+              </PropRow>
+            </InspectorGroup>
 
-            <SocialLinksEditor
+            <CleanSocialList
               socials={data.footer.socials}
               onChange={(socials) =>
                 onChangeData((prev) => ({
@@ -1597,56 +2021,70 @@ export function InspectorPanel({
 
   return (
     <div className="flex h-full flex-col bg-[var(--ed-panel-bg)] text-[var(--color-text-primary)]">
-      {/* Rich Contextual Inspector Header */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--ed-border)] bg-[var(--ed-bar-bg)]/60 px-3 py-2.5 select-none">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-[var(--ed-selection-tint)] text-[var(--ed-selection)] ring-1 ring-[var(--ed-selection)]/20">
-            <HeaderIcon className="h-3.5 w-3.5" strokeWidth={2} />
-          </span>
-          <div className="min-w-0">
-            <h2 className="truncate text-[13px] font-semibold leading-tight tracking-[-0.01em] text-[var(--color-text-heading)]">
-              {meta ? meta.label : "Page Settings"}
-            </h2>
-            <p className="mt-0.5 truncate text-[10.5px] leading-tight text-[var(--color-text-muted)]">
-              {meta ? meta.summary : "Theme, route & layout defaults"}
-            </p>
-          </div>
+      {/* 1. Clean Top Mode Tabs: Section | Page */}
+      <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[var(--ed-border)] px-3">
+        <div
+          role="tablist"
+          aria-label="Inspector scope"
+          className="inline-flex items-center gap-0.5 rounded-[8px] bg-[var(--ed-input-bg)] p-0.5"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "section"}
+            onClick={() => {
+              if (!selectedSectionId) {
+                onSelectSection?.("about");
+              }
+            }}
+            className={`h-7 cursor-pointer rounded-[6px] px-2.5 text-[12px] font-medium transition-colors ${
+              activeTab === "section"
+                ? "bg-[var(--ed-surface)] text-[var(--color-text-heading)] shadow-xs"
+                : "text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
+            }`}
+          >
+            Section
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "page"}
+            onClick={() => {
+              setSectionPickerOpen(false);
+              setDetailTarget(null);
+              onSelectSection?.(null);
+            }}
+            className={`h-7 cursor-pointer rounded-[6px] px-2.5 text-[12px] font-medium transition-colors ${
+              activeTab === "page"
+                ? "bg-[var(--ed-surface)] text-[var(--color-text-heading)] shadow-xs"
+                : "text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
+            }`}
+          >
+            Page
+          </button>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
-          {selectedSectionId && (
-            <button
-              type="button"
-              onClick={() => onToggleSectionVisibility(selectedSectionId)}
-              title={isHidden ? "Show section" : "Hide section"}
-              aria-label={isHidden ? "Show section" : "Hide section"}
-              aria-pressed={!isHidden}
-              className={`ed-press inline-flex h-6.5 cursor-pointer items-center gap-1 rounded-full border px-2 text-[10.5px] font-medium ${
-                isHidden
-                  ? "border-[var(--color-brand-accent)]/30 bg-[var(--color-brand-tint)] text-[var(--color-brand-accent-text)]"
-                  : "border-[var(--ed-border)] bg-[var(--ed-surface)] text-[var(--color-text-secondary)] hover:border-[var(--ed-border-strong)] hover:text-[var(--color-text-heading)]"
-              }`}
+        <div className="flex items-center gap-1">
+          {activeTab === "page" && (
+            <a
+              href={`https://bragpage.dev/${pageSlug}`}
+              onClick={(e) => {
+                e.preventDefault();
+                void handleCopySlug();
+              }}
+              title="Copy portfolio link"
+              className="inline-flex h-7 items-center gap-1 rounded-md px-2 font-mono text-[11px] text-[var(--color-text-muted)] hover:bg-[var(--color-hover-ghost)] hover:text-[var(--color-text-heading)]"
             >
-              {isHidden ? (
-                <>
-                  <EyeOff className="h-3 w-3" aria-hidden="true" />
-                  <span>Hidden</span>
-                </>
-              ) : (
-                <>
-                  <Eye className="h-3 w-3 text-[var(--color-success-text)]" aria-hidden="true" />
-                  <span>Visible</span>
-                </>
-              )}
-            </button>
+              <span>/{pageSlug}</span>
+              <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+            </a>
           )}
-
           {onCloseMobile && (
             <button
               type="button"
               onClick={onCloseMobile}
-              aria-label="Close inspector panel"
-              className="ed-press inline-flex h-6.5 w-6.5 cursor-pointer items-center justify-center rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-hover-ghost)] lg:hidden"
+              aria-label="Close inspector"
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-hover-ghost)] hover:text-[var(--color-text-heading)]"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -1654,9 +2092,89 @@ export function InspectorPanel({
         </div>
       </div>
 
-      {/* Scrollable Card-Grouped Inspector Body */}
-      <div className="bp-scroll flex-1 overflow-y-auto px-3 py-3">
-        {renderContent()}
+      {/* 2. Contextual Section Jumper + Visibility Switch (Section tab only) */}
+      {activeTab === "section" && selectedSectionId && (
+        <div className="relative flex shrink-0 items-center justify-between gap-2 border-b border-[var(--ed-border)] px-3 py-2">
+          <button
+            type="button"
+            onClick={() => setSectionPickerOpen((v) => !v)}
+            aria-expanded={sectionPickerOpen}
+            className="ed-press inline-flex min-w-0 cursor-pointer items-center gap-2 rounded-[7px] px-1.5 py-1 text-left hover:bg-[var(--color-hover-ghost)]"
+          >
+            <HeaderIcon
+              className="h-3.5 w-3.5 shrink-0 text-[var(--color-text-muted)]"
+              strokeWidth={1.9}
+            />
+            <span className="truncate text-[13px] font-semibold tracking-[-0.01em] text-[var(--color-text-heading)]">
+              {meta?.label ?? "Section"}
+            </span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 shrink-0 text-[var(--color-text-muted)] transition-transform duration-150 ${
+                sectionPickerOpen ? "rotate-180" : ""
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onToggleSectionVisibility(selectedSectionId)}
+            aria-pressed={!isHidden}
+            className={`ed-press inline-flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2 text-[11px] font-medium transition-colors ${
+              isHidden
+                ? "border-[var(--ed-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)]"
+                : "border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+            }`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                isHidden ? "bg-[var(--color-text-muted)]/50" : "bg-emerald-500"
+              }`}
+              aria-hidden="true"
+            />
+            <span>{isHidden ? "Hidden" : "Visible"}</span>
+          </button>
+
+          {/* Quick Section Switcher Dropdown */}
+          {sectionPickerOpen && (
+            <div className="ed-popover absolute top-full right-3 left-3 z-30 mt-1 p-1">
+              {orderedSections.map((sec) => {
+                const Icon = SECTION_ICONS[sec.id];
+                const isActive = sec.id === selectedSectionId;
+                const secHidden = data.hiddenSections.includes(sec.id);
+                return (
+                  <button
+                    key={sec.id}
+                    type="button"
+                    onClick={() => {
+                      setSectionPickerOpen(false);
+                      setDetailTarget(null);
+                      onSelectSection?.(sec.id);
+                    }}
+                    className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-[7px] px-2 py-1.5 text-left text-[12px] transition-colors ${
+                      isActive
+                        ? "bg-[var(--ed-selection-tint)] font-medium text-[var(--ed-selection)]"
+                        : "text-[var(--color-text-primary)] hover:bg-[var(--color-hover-ghost)]"
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <Icon className="h-3.5 w-3.5 shrink-0 opacity-75" strokeWidth={1.8} />
+                      <span className={`truncate ${secHidden ? "line-through opacity-55" : ""}`}>
+                        {sec.label}
+                      </span>
+                    </span>
+                    {isActive && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 3. Calm Scrollable Body */}
+      <div className="bp-scroll flex-1 overflow-y-auto overscroll-contain">
+        {activeTab === "page" ? renderPageTab() : renderSectionTab()}
       </div>
     </div>
   );

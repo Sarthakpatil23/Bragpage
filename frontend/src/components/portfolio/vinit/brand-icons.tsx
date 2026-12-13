@@ -1,8 +1,278 @@
 import React from "react";
-import { Calendar, Mail } from "lucide-react";
-import { VinitSocialLink } from "@/templates/vinit-developer";
+import type { VinitSocialPlatform } from "@/templates/vinit-developer";
 
 type IconProps = React.SVGProps<SVGSVGElement>;
+
+export interface SocialPlatformMeta {
+  value: VinitSocialPlatform;
+  label: string;
+  placeholder: string;
+  lightSrc: string;
+  darkSrc: string;
+}
+
+/**
+ * Curated catalog of 36 pixel-accurate official full-color social & app SVGs
+ * (verbatim SVGL & Devicon originals with dedicated light/dark variants).
+ */
+export const SOCIAL_PLATFORMS: readonly SocialPlatformMeta[] = [
+  {
+    "value": "github",
+    "label": "GitHub",
+    "placeholder": "https://github.com/yourhandle",
+    "lightSrc": "/icons/social/github.svg",
+    "darkSrc": "/icons/social/github-dark.svg"
+  },
+  {
+    "value": "x",
+    "label": "X / Twitter",
+    "placeholder": "https://x.com/yourhandle",
+    "lightSrc": "/icons/social/x.svg",
+    "darkSrc": "/icons/social/x-dark.svg"
+  },
+  {
+    "value": "linkedin",
+    "label": "LinkedIn",
+    "placeholder": "https://linkedin.com/in/yourhandle",
+    "lightSrc": "/icons/social/linkedin.svg",
+    "darkSrc": "/icons/social/linkedin.svg"
+  },
+  {
+    "value": "email",
+    "label": "Email",
+    "placeholder": "mailto:you@example.com",
+    "lightSrc": "/icons/social/email.svg",
+    "darkSrc": "/icons/social/email-dark.svg"
+  },
+  {
+    "value": "gmail",
+    "label": "Gmail",
+    "placeholder": "mailto:you@gmail.com",
+    "lightSrc": "/icons/social/gmail.svg",
+    "darkSrc": "/icons/social/gmail.svg"
+  },
+  {
+    "value": "website",
+    "label": "Website",
+    "placeholder": "https://yourdomain.com",
+    "lightSrc": "/icons/social/website.svg",
+    "darkSrc": "/icons/social/website-dark.svg"
+  },
+  {
+    "value": "calendar",
+    "label": "Cal.com",
+    "placeholder": "https://cal.com/yourhandle",
+    "lightSrc": "/icons/social/calendar.svg",
+    "darkSrc": "/icons/social/calendar-dark.svg"
+  },
+  {
+    "value": "calendly",
+    "label": "Calendly",
+    "placeholder": "https://calendly.com/yourhandle",
+    "lightSrc": "/icons/social/calendly.svg",
+    "darkSrc": "/icons/social/calendly.svg"
+  },
+  {
+    "value": "slack",
+    "label": "Slack",
+    "placeholder": "https://yourworkspace.slack.com",
+    "lightSrc": "/icons/social/slack.svg",
+    "darkSrc": "/icons/social/slack.svg"
+  },
+  {
+    "value": "discord",
+    "label": "Discord",
+    "placeholder": "https://discord.gg/yourserver",
+    "lightSrc": "/icons/social/discord.svg",
+    "darkSrc": "/icons/social/discord.svg"
+  },
+  {
+    "value": "telegram",
+    "label": "Telegram",
+    "placeholder": "https://t.me/yourhandle",
+    "lightSrc": "/icons/social/telegram.svg",
+    "darkSrc": "/icons/social/telegram.svg"
+  },
+  {
+    "value": "whatsapp",
+    "label": "WhatsApp",
+    "placeholder": "https://wa.me/1234567890",
+    "lightSrc": "/icons/social/whatsapp.svg",
+    "darkSrc": "/icons/social/whatsapp.svg"
+  },
+  {
+    "value": "leetcode",
+    "label": "LeetCode",
+    "placeholder": "https://leetcode.com/u/yourhandle",
+    "lightSrc": "/icons/social/leetcode.svg",
+    "darkSrc": "/icons/social/leetcode-dark.svg"
+  },
+  {
+    "value": "codeforces",
+    "label": "Codeforces",
+    "placeholder": "https://codeforces.com/profile/handle",
+    "lightSrc": "/icons/social/codeforces.svg",
+    "darkSrc": "/icons/social/codeforces.svg"
+  },
+  {
+    "value": "hackerrank",
+    "label": "HackerRank",
+    "placeholder": "https://hackerrank.com/profile/handle",
+    "lightSrc": "/icons/social/hackerrank.svg",
+    "darkSrc": "/icons/social/hackerrank.svg"
+  },
+  {
+    "value": "kaggle",
+    "label": "Kaggle",
+    "placeholder": "https://kaggle.com/yourhandle",
+    "lightSrc": "/icons/social/kaggle.svg",
+    "darkSrc": "/icons/social/kaggle.svg"
+  },
+  {
+    "value": "stackoverflow",
+    "label": "Stack Overflow",
+    "placeholder": "https://stackoverflow.com/users/id",
+    "lightSrc": "/icons/social/stackoverflow.svg",
+    "darkSrc": "/icons/social/stackoverflow.svg"
+  },
+  {
+    "value": "gitlab",
+    "label": "GitLab",
+    "placeholder": "https://gitlab.com/yourhandle",
+    "lightSrc": "/icons/social/gitlab.svg",
+    "darkSrc": "/icons/social/gitlab.svg"
+  },
+  {
+    "value": "codepen",
+    "label": "CodePen",
+    "placeholder": "https://codepen.io/yourhandle",
+    "lightSrc": "/icons/social/codepen.svg",
+    "darkSrc": "/icons/social/codepen-dark.svg"
+  },
+  {
+    "value": "peerlist",
+    "label": "Peerlist",
+    "placeholder": "https://peerlist.io/yourhandle",
+    "lightSrc": "/icons/social/peerlist.svg",
+    "darkSrc": "/icons/social/peerlist.svg"
+  },
+  {
+    "value": "medium",
+    "label": "Medium",
+    "placeholder": "https://medium.com/@yourhandle",
+    "lightSrc": "/icons/social/medium.svg",
+    "darkSrc": "/icons/social/medium-dark.svg"
+  },
+  {
+    "value": "devto",
+    "label": "Dev.to",
+    "placeholder": "https://dev.to/yourhandle",
+    "lightSrc": "/icons/social/devto.svg",
+    "darkSrc": "/icons/social/devto-dark.svg"
+  },
+  {
+    "value": "hashnode",
+    "label": "Hashnode",
+    "placeholder": "https://hashnode.com/@yourhandle",
+    "lightSrc": "/icons/social/hashnode.svg",
+    "darkSrc": "/icons/social/hashnode.svg"
+  },
+  {
+    "value": "substack",
+    "label": "Substack",
+    "placeholder": "https://yourhandle.substack.com",
+    "lightSrc": "/icons/social/substack.svg",
+    "darkSrc": "/icons/social/substack.svg"
+  },
+  {
+    "value": "producthunt",
+    "label": "Product Hunt",
+    "placeholder": "https://producthunt.com/@yourhandle",
+    "lightSrc": "/icons/social/producthunt.svg",
+    "darkSrc": "/icons/social/producthunt.svg"
+  },
+  {
+    "value": "notion",
+    "label": "Notion",
+    "placeholder": "https://notion.so/yourpage",
+    "lightSrc": "/icons/social/notion.svg",
+    "darkSrc": "/icons/social/notion.svg"
+  },
+  {
+    "value": "figma",
+    "label": "Figma",
+    "placeholder": "https://figma.com/@yourhandle",
+    "lightSrc": "/icons/social/figma.svg",
+    "darkSrc": "/icons/social/figma.svg"
+  },
+  {
+    "value": "dribbble",
+    "label": "Dribbble",
+    "placeholder": "https://dribbble.com/yourhandle",
+    "lightSrc": "/icons/social/dribbble.svg",
+    "darkSrc": "/icons/social/dribbble.svg"
+  },
+  {
+    "value": "behance",
+    "label": "Behance",
+    "placeholder": "https://behance.net/yourhandle",
+    "lightSrc": "/icons/social/behance.svg",
+    "darkSrc": "/icons/social/behance.svg"
+  },
+  {
+    "value": "youtube",
+    "label": "YouTube",
+    "placeholder": "https://youtube.com/@yourhandle",
+    "lightSrc": "/icons/social/youtube.svg",
+    "darkSrc": "/icons/social/youtube.svg"
+  },
+  {
+    "value": "instagram",
+    "label": "Instagram",
+    "placeholder": "https://instagram.com/yourhandle",
+    "lightSrc": "/icons/social/instagram.svg",
+    "darkSrc": "/icons/social/instagram.svg"
+  },
+  {
+    "value": "threads",
+    "label": "Threads",
+    "placeholder": "https://threads.net/@yourhandle",
+    "lightSrc": "/icons/social/threads.svg",
+    "darkSrc": "/icons/social/threads-dark.svg"
+  },
+  {
+    "value": "bluesky",
+    "label": "Bluesky",
+    "placeholder": "https://bsky.app/profile/handle",
+    "lightSrc": "/icons/social/bluesky.svg",
+    "darkSrc": "/icons/social/bluesky.svg"
+  },
+  {
+    "value": "reddit",
+    "label": "Reddit",
+    "placeholder": "https://reddit.com/u/yourhandle",
+    "lightSrc": "/icons/social/reddit.svg",
+    "darkSrc": "/icons/social/reddit.svg"
+  },
+  {
+    "value": "twitch",
+    "label": "Twitch",
+    "placeholder": "https://twitch.tv/yourhandle",
+    "lightSrc": "/icons/social/twitch.svg",
+    "darkSrc": "/icons/social/twitch.svg"
+  },
+  {
+    "value": "buymeacoffee",
+    "label": "Buy Me a Coffee",
+    "placeholder": "https://buymeacoffee.com/yourhandle",
+    "lightSrc": "/icons/social/buymeacoffee.svg",
+    "darkSrc": "/icons/social/buymeacoffee.svg"
+  }
+];
+
+const SOCIAL_BY_ID: Record<string, SocialPlatformMeta> = Object.fromEntries(
+  SOCIAL_PLATFORMS.map((p) => [p.value, p])
+);
 
 export function GitHubIcon(props: IconProps) {
   return (
@@ -58,54 +328,63 @@ export function LeetCodeIcon(props: IconProps) {
   );
 }
 
-export function MediumIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 1043.63 592.71" fill="currentColor" aria-hidden="true" {...props}>
-      <path d="M588.67,296.36c0,163.67-131.78,296.35-294.33,296.35S0,460,0,296.36,131.78,0,294.34,0,588.67,132.69,588.67,296.36" />
-      <path d="M911.56,296.36c0,154.06-65.89,279-147.17,279s-147.17-124.94-147.17-279,65.88-279,147.16-279,147.17,124.9,147.17,279" />
-      <path d="M1043.63,296.36c0,138-23.17,249.94-51.76,249.94s-51.75-111.91-51.75-249.94S963.29,46.42,991.87,46.42s51.76,111.9,51.76,249.94" />
-    </svg>
-  );
-}
-
-export function ProductHuntIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 26.245 26.256" aria-hidden="true" {...props}>
-      <path
-        d="M26.254 13.128c0 7.253-5.875 13.128-13.128 13.128S-.003 20.382-.003 13.128 5.872 0 13.125 0s13.128 5.875 13.128 13.128"
-        fill="#DA552F"
-      />
-      <path
-        d="M14.876 13.128h-3.72V9.2h3.72c1.083 0 1.97.886 1.97 1.97s-.886 1.97-1.97 1.97m0-6.564H8.53v13.128h2.626v-3.938h3.72c2.538 0 4.595-2.057 4.595-4.595s-2.057-4.595-4.595-4.595"
-        fill="#FFFFFF"
-      />
-    </svg>
-  );
-}
-
 export function SocialPlatformIcon({
   platform,
+  isDark,
   className,
 }: {
-  platform: VinitSocialLink["platform"];
+  platform: VinitSocialPlatform;
+  isDark?: boolean;
   className?: string;
 }) {
-  switch (platform) {
-    case "github":
-      return <GitHubIcon className={className ?? "h-[17px] w-[17px]"} />;
-    case "x":
-      return <XIcon className={className ?? "h-[15px] w-[15px]"} />;
-    case "linkedin":
-      return <LinkedInIcon className={className ?? "h-[17px] w-[17px]"} />;
-    case "leetcode":
-      return <LeetCodeIcon className={className ?? "h-[17px] w-[17px]"} />;
-    case "producthunt":
-      return <ProductHuntIcon className={className ?? "h-[17px] w-[17px]"} />;
-    case "medium":
-      return <MediumIcon className={className ?? "h-[12px] w-auto"} />;
-    case "email":
-      return <Mail className={className ?? "h-[17px] w-[17px]"} strokeWidth={1.8} />;
-    case "calendar":
-      return <Calendar className={className ?? "h-[17px] w-[17px]"} strokeWidth={1.8} />;
+  const meta = SOCIAL_BY_ID[platform] ?? SOCIAL_BY_ID["website"];
+  const sizeCls =
+    className ?? (platform === "x" ? "h-[15px] w-[15px]" : "h-[18px] w-[18px]");
+
+  if (typeof isDark === "boolean") {
+    return (
+      /* eslint-disable-next-line @next/next/no-img-element */
+      <img
+        src={isDark ? meta.darkSrc : meta.lightSrc}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className={`shrink-0 object-contain ${sizeCls}`}
+      />
+    );
   }
+
+  if (meta.lightSrc === meta.darkSrc) {
+    return (
+      /* eslint-disable-next-line @next/next/no-img-element */
+      <img
+        src={meta.lightSrc}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className={`shrink-0 object-contain ${sizeCls}`}
+      />
+    );
+  }
+
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={meta.lightSrc}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className={`bp-logo-light shrink-0 object-contain ${sizeCls}`}
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={meta.darkSrc}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className={`bp-logo-dark shrink-0 object-contain ${sizeCls}`}
+      />
+    </>
+  );
 }

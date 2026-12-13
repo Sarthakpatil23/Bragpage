@@ -18,6 +18,7 @@ import {
   VinitTechStackSection,
   getVinitPalette,
 } from "./sections";
+import type { VinitCanvasEditorBridge } from "./editor-bridge";
 
 export interface TemplateSectionMeta {
   id: VinitSectionId;
@@ -106,6 +107,7 @@ export const VINIT_SECTIONS_META: TemplateSectionMeta[] = [
 interface VinitTemplateProps {
   data: VinitTemplateData;
   editable?: boolean;
+  editorBridge?: VinitCanvasEditorBridge;
   onChangeData?: (updater: (prev: VinitTemplateData) => VinitTemplateData) => void;
   onToggleMode?: () => void;
   renderAboutBio?: (
@@ -121,6 +123,7 @@ interface VinitTemplateProps {
 export function VinitDeveloperTemplate({
   data,
   editable = false,
+  editorBridge,
   onChangeData,
   onToggleMode,
   renderAboutBio,
@@ -140,6 +143,11 @@ export function VinitDeveloperTemplate({
           <VinitNavbarSection
             navLinks={data.navLinks}
             palette={palette}
+            editable={editable}
+            editorBridge={editorBridge}
+            onChangeNavLinks={(navLinks) =>
+              onChangeData?.((prev) => ({ ...prev, navLinks }))
+            }
             onToggleMode={onToggleMode}
           />
         );
@@ -149,6 +157,7 @@ export function VinitDeveloperTemplate({
             hero={data.hero}
             palette={palette}
             editable={editable}
+            editorBridge={editorBridge}
             onChangeHero={(patch) =>
               onChangeData?.((prev) => ({
                 ...prev,
@@ -160,7 +169,12 @@ export function VinitDeveloperTemplate({
         );
       case "github":
         return (
-          <VinitActivitySection activity={data.activity} palette={palette} />
+          <VinitActivitySection
+            activity={data.activity}
+            palette={palette}
+            editable={editable}
+            editorBridge={editorBridge}
+          />
         );
       case "projects":
         return (
@@ -168,6 +182,7 @@ export function VinitDeveloperTemplate({
             projects={data.projects}
             palette={palette}
             editable={editable}
+            editorBridge={editorBridge}
             onChangeProjects={(projects) =>
               onChangeData?.((prev) => ({ ...prev, projects }))
             }
@@ -179,6 +194,7 @@ export function VinitDeveloperTemplate({
             blogs={data.blogs}
             palette={palette}
             editable={editable}
+            editorBridge={editorBridge}
             onChangeBlogs={(blogs) =>
               onChangeData?.((prev) => ({ ...prev, blogs }))
             }
@@ -190,6 +206,7 @@ export function VinitDeveloperTemplate({
             achievements={data.achievements}
             palette={palette}
             editable={editable}
+            editorBridge={editorBridge}
             onChangeAchievements={(achievements) =>
               onChangeData?.((prev) => ({ ...prev, achievements }))
             }
@@ -200,11 +217,20 @@ export function VinitDeveloperTemplate({
           <VinitTechStackSection
             techStack={data.techStack}
             palette={palette}
+            editable={editable}
+            onChangeTechStack={(techStack) =>
+              onChangeData?.((prev) => ({ ...prev, techStack }))
+            }
           />
         );
       case "contact":
         return (
-          <VinitContactSection contact={data.contact} palette={palette} />
+          <VinitContactSection
+            contact={data.contact}
+            palette={palette}
+            editable={editable}
+            editorBridge={editorBridge}
+          />
         );
       case "footer":
         return (
@@ -212,6 +238,7 @@ export function VinitDeveloperTemplate({
             footer={data.footer}
             palette={palette}
             editable={editable}
+            editorBridge={editorBridge}
             onChangeFooter={(patch) =>
               onChangeData?.((prev) => ({
                 ...prev,

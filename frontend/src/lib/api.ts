@@ -58,3 +58,29 @@ export async function apiFetch<T>(
 
   return (await response.json()) as T;
 }
+
+export async function apiUpload<T>(
+  path: string,
+  formData: FormData,
+  init?: Omit<RequestInit, "body" | "method">
+): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    method: "POST",
+    credentials: "include",
+    body: formData,
+  });
+
+  if (!response.ok) {
+    let detail = `Upload failed (${response.status})`;
+    try {
+      const body = await response.json();
+      detail = extractErrorDetail(body, detail);
+    } catch {
+      // Non-JSON error response; keep status fallback.
+    }
+    throw new ApiError(response.status, detail);
+  }
+
+  return (await response.json()) as T;
+}

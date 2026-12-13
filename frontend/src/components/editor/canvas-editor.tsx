@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowDown,
@@ -16,7 +16,16 @@ import {
   TemplateSectionMeta,
   VinitDeveloperTemplate,
 } from "@/components/portfolio/vinit/vinit-template";
+import type {
+  ActivityConnectRequest,
+  EditableImageTarget,
+  EditableLinkTarget,
+  VinitCanvasEditorBridge,
+} from "@/components/portfolio/vinit/editor-bridge";
 import { AboutRichTextEditor } from "@/components/editor/rich-text-editor";
+import { ActivityConnectPopover } from "@/components/editor/activity-connect-popover";
+import { InlineImagePopover } from "@/components/editor/inline-image-popover";
+import { InlineLinkPopover } from "@/components/editor/inline-link-popover";
 import {
   EditorMode,
   EditorTopBar,
@@ -27,6 +36,10 @@ import { LayersPanel } from "@/components/editor/layers-panel";
 import { InspectorPanel } from "@/components/editor/inspector-panel";
 import { WireframeView } from "@/components/editor/wireframe-view";
 import { AuthUser, fetchCurrentUser } from "@/lib/auth";
+import {
+  fetchGitHubHeatmap,
+  fetchLeetCodeHeatmap,
+} from "@/lib/integrations";
 import {
   PortfolioDetail,
   getPortfolio,
@@ -48,6 +61,10 @@ const VIEWPORT_WIDTHS: Record<ViewportMode, { width: number; label: string }> = 
 
 const ZOOM_STEPS = [75, 90, 100, 115] as const;
 const MAX_HISTORY = 40;
+const INSPECTOR_DEFAULT_WIDTH = 320;
+const INSPECTOR_MIN_WIDTH = 280;
+const INSPECTOR_MAX_WIDTH = 420;
+const INSPECTOR_WIDTH_STORAGE_KEY = "bragpage_inspector_width";
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -85,6 +102,26 @@ export function CanvasEditor({ portfolioId }: { portfolioId: string }) {
   // Desktop docked panel state (remembered across Preview mode transitions)
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
+  const [inspectorWidth, setInspectorWidth] = useState<number>(() => {
+    if (typeof window === "undefined") return INSPECTOR_DEFAULT_WIDTH;
+    try {
+      const saved = Number(
+        window.localStorage.getItem(INSPECTOR_WIDTH_STORAGE_KEY)
+      );
+      if (
+        Number.isFinite(saved) &&
+        saved >= INSPECTOR_MIN_WIDTH &&
+        saved <= INSPECTOR_MAX_WIDTH
+      ) {
+        return saved;
+      }
+    } catch {
+      // Ignore storage unavailability
+    }
+    return INSPECTOR_DEFAULT_WIDTH;
+  });
+  const [isResizingInspector, setIsResizingInspector] = useState(false);
+  const resizeStartRef = useRef<{ x: number; width: number } | null>(null);
   const savedPanelsRef = useRef<{ left: boolean; right: boolean }>({
     left: true,
     right: true,
@@ -95,6 +132,30 @@ export function CanvasEditor({ portfolioId }: { portfolioId: string }) {
     null
   );
   const [copiedShare, setCopiedShare] = useState(false);
+
+  // Active on-canvas floating popover (links, images, activity management)
+  type ActiveCanvasPopover =
+    | {
+        type: "link";
+        target: EditableLinkTarget;
+        anchorEl: HTMLElement;
+        key: number;
+      }
+    | {
+        type: "image";
+        target: EditableImageTarget;
+        anchorEl: HTMLElement;
+        key: number;
+      }
+    | {
+        type: "activity";
+        platform: "github" | "leetcode";
+        anchorEl: HTMLElement;
+        key: number;
+      };
+  const [activePopover, setActivePopover] =
+    useState<ActiveCanvasPopover | null>(null);
+  const popoverSeqRef = useRef(0);
 
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastHistoryPushRef = useRef<number>(0);
@@ -245,6 +306,7 @@ export function CanvasEditor({ portfolioId }: { portfolioId: string }) {
 
   const handleChangeEditorMode = useCallback(
     (nextMode: EditorMode) => {
+      setActivePopover(null);
       setEditorMode((prev) => {
         if (prev === nextMode) return prev;
         if (nextMode === "preview") {
@@ -260,6 +322,162 @@ export function CanvasEditor({ portfolioId }: { portfolioId: string }) {
       });
     },
     [leftOpen, rightOpen]
+  );
+
+  const handleConnectActivity = useCallback(
+    async (
+      req: ActivityConnectRequest,
+      refresh = false
+    ): Promise<{ ok: boolean; error?: string }> => {
+      try {
+        const payload =
+          req.platform === "github"
+            ? await fetchGitHubHeatmap(req.profile, refresh)
+            : await fetchLeetCodeHeatmap(req.profile, refresh);
+
+        handleDataChange(
+          (prev) => {
+            const nextActivity =
+              req.platform === "github"
+                ? {
+                    ...prev.activity,
+                    githubUsername: payload.username,
+                    githubUrl: payload.profile_url,
+                    githubTotal: payload.total_contributions,
+                    githubWeeks: payload.weeks,
+                    githubSyncedAt: payload.fetched_at,
+                    yearLabel: payload.year_label,
+                  }
+                : {
+                    ...prev.activity,
+                    leetcodeUsername: payload.username,
+                    leetcodeUrl: payload.profile_url,
+                    leetcodeTotal: payload.total_contributions,
+                    leetcodeWeeks: payload.weeks,
+                    leetcodeSyncedAt: payload.fetched_at,
+                    yearLabel: payload.year_label,
+                  };
+
+            if (req.platform === "github" && req.syncSocialLink) {
+              const updateSocialList = (list: VinitTemplateData["hero"]["socials"]) =>
+                list.map((s) =>
+                  s.platform === "github"
+                    ? { ...s, href: payload.profile_url }
+                    : s
+                );
+              return {
+                ...prev,
+                activity: nextActivity,
+                hero: {
+                  ...prev.hero,
+                  socials: updateSocialList(prev.hero.socials),
+                },
+                footer: {
+                  ...prev.footer,
+                  socials: updateSocialList(prev.footer.socials),
+                },
+              };
+            }
+
+            return {
+              ...prev,
+              activity: nextActivity,
+            };
+          },
+          { recordHistory: "immediate" }
+        );
+        return { ok: true };
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Unable to load activity right now. Try again.";
+        return { ok: false, error: message };
+      }
+    },
+    [handleDataChange]
+  );
+
+  const handleDisconnectActivity = useCallback(
+    (platform: "github" | "leetcode") => {
+      handleDataChange(
+        (prev) => ({
+          ...prev,
+          activity:
+            platform === "github"
+              ? {
+                  ...prev.activity,
+                  githubUsername: undefined,
+                  githubUrl: undefined,
+                  githubTotal: 0,
+                  githubWeeks: undefined,
+                  githubSyncedAt: undefined,
+                }
+              : {
+                  ...prev.activity,
+                  leetcodeUsername: undefined,
+                  leetcodeUrl: undefined,
+                  leetcodeTotal: 0,
+                  leetcodeWeeks: undefined,
+                  leetcodeSyncedAt: undefined,
+                },
+        }),
+        { recordHistory: "immediate" }
+      );
+    },
+    [handleDataChange]
+  );
+
+  const editorBridge = useMemo<VinitCanvasEditorBridge>(
+    () => ({
+      onEditLink: (target, anchorEl) => {
+        const sectionByKind: Record<EditableLinkTarget["kind"], VinitSectionId> = {
+          nav: "navbar",
+          "hero-social": "about",
+          "hero-social-add": "about",
+          "footer-social": "footer",
+          "footer-social-add": "footer",
+          "project-live": "projects",
+          "project-repo": "projects",
+          "project-badge": "projects",
+          "blog-link": "blogs",
+          "achievement-cert": "achievements",
+          "contact-channel": "contact",
+        };
+        setSelectedSectionId(sectionByKind[target.kind]);
+        popoverSeqRef.current += 1;
+        setActivePopover({
+          type: "link",
+          target,
+          anchorEl,
+          key: popoverSeqRef.current,
+        });
+      },
+      onEditImage: (target, anchorEl) => {
+        setSelectedSectionId(
+          target.kind === "hero-avatar" ? "about" : "projects"
+        );
+        popoverSeqRef.current += 1;
+        setActivePopover({
+          type: "image",
+          target,
+          anchorEl,
+          key: popoverSeqRef.current,
+        });
+      },
+      onConnectActivity: (req) => handleConnectActivity(req, false),
+      onManageActivity: (platform, anchorEl) => {
+        setSelectedSectionId("github");
+        popoverSeqRef.current += 1;
+        setActivePopover({
+          type: "activity",
+          platform,
+          anchorEl,
+          key: popoverSeqRef.current,
+        });
+      },
+    }),
+    [handleConnectActivity]
   );
 
   const handleTogglePortfolioMode = useCallback(() => {
@@ -436,6 +654,61 @@ export function CanvasEditor({ portfolioId }: { portfolioId: string }) {
     handleRedo,
     handleChangeEditorMode,
   ]);
+
+  const handleInspectorResizeStart = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      resizeStartRef.current = { x: e.clientX, width: inspectorWidth };
+      setIsResizingInspector(true);
+    },
+    [inspectorWidth]
+  );
+
+  const handleInspectorResizeMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!resizeStartRef.current) return;
+      const delta = resizeStartRef.current.x - e.clientX;
+      const next = Math.max(
+        INSPECTOR_MIN_WIDTH,
+        Math.min(INSPECTOR_MAX_WIDTH, Math.round(resizeStartRef.current.width + delta))
+      );
+      setInspectorWidth(next);
+    },
+    []
+  );
+
+  const handleInspectorResizeEnd = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!resizeStartRef.current) return;
+      resizeStartRef.current = null;
+      setIsResizingInspector(false);
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+      try {
+        window.localStorage.setItem(
+          INSPECTOR_WIDTH_STORAGE_KEY,
+          String(inspectorWidth)
+        );
+      } catch {
+        // Ignore storage unavailability
+      }
+    },
+    [inspectorWidth]
+  );
+
+  const handleInspectorResizeReset = useCallback(() => {
+    setInspectorWidth(INSPECTOR_DEFAULT_WIDTH);
+    try {
+      window.localStorage.setItem(
+        INSPECTOR_WIDTH_STORAGE_KEY,
+        String(INSPECTOR_DEFAULT_WIDTH)
+      );
+    } catch {
+      // Ignore
+    }
+  }, []);
 
   const handleStepZoom = (delta: number) => {
     const idx = ZOOM_STEPS.findIndex((z) => z === zoom);
@@ -689,6 +962,9 @@ export function CanvasEditor({ portfolioId }: { portfolioId: string }) {
                   <VinitDeveloperTemplate
                     data={templateData}
                     editable={editorMode === "content"}
+                    editorBridge={
+                      editorMode === "content" ? editorBridge : undefined
+                    }
                     onChangeData={(updater) => handleDataChange(updater)}
                     onToggleMode={handleTogglePortfolioMode}
                     renderAboutBio={(bioHtml, style) => (
@@ -765,21 +1041,53 @@ export function CanvasEditor({ portfolioId }: { portfolioId: string }) {
           )}
         </div>
 
-        {/* Right Docked Contextual Inspector (Desktop lg+) */}
+        {/* Right Docked Flexible Contextual Inspector (Desktop lg+) */}
         {editorMode !== "preview" && rightOpen && (
           <aside
             aria-label="Section inspector"
-            className="hidden w-[300px] shrink-0 border-l border-[var(--ed-border)] lg:block"
+            style={{ width: `${inspectorWidth}px` }}
+            className="relative hidden shrink-0 border-l border-[var(--ed-border)] lg:block"
           >
+            <div
+              role="separator"
+              tabIndex={0}
+              aria-orientation="vertical"
+              aria-label="Resize inspector panel"
+              aria-valuemin={INSPECTOR_MIN_WIDTH}
+              aria-valuemax={INSPECTOR_MAX_WIDTH}
+              aria-valuenow={inspectorWidth}
+              title="Drag to resize · Double-click to reset"
+              data-dragging={isResizingInspector}
+              onPointerDown={handleInspectorResizeStart}
+              onPointerMove={handleInspectorResizeMove}
+              onPointerUp={handleInspectorResizeEnd}
+              onPointerCancel={handleInspectorResizeEnd}
+              onDoubleClick={handleInspectorResizeReset}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowLeft") {
+                  e.preventDefault();
+                  setInspectorWidth((w) => Math.min(INSPECTOR_MAX_WIDTH, w + 16));
+                } else if (e.key === "ArrowRight") {
+                  e.preventDefault();
+                  setInspectorWidth((w) => Math.max(INSPECTOR_MIN_WIDTH, w - 16));
+                } else if (e.key === "Enter") {
+                  handleInspectorResizeReset();
+                }
+              }}
+              className="ed-resize-handle focus-visible:outline-2 focus-visible:outline-[var(--ed-selection)]"
+            />
             <InspectorPanel
               data={templateData}
               title={title}
               canEditTitle={canEditTitle}
               pageSlug={pageSlug}
               selectedSectionId={selectedSectionId}
+              onSelectSection={(id) => handleSelectSection(id, Boolean(id))}
               onChangeTitle={handleTitleChange}
               onChangeData={(updater) => handleDataChange(updater)}
               onToggleSectionVisibility={handleToggleSectionVisibility}
+              onConnectActivity={handleConnectActivity}
+              onDisconnectActivity={handleDisconnectActivity}
             />
           </aside>
         )}
@@ -812,9 +1120,12 @@ export function CanvasEditor({ portfolioId }: { portfolioId: string }) {
                   canEditTitle={canEditTitle}
                   pageSlug={pageSlug}
                   selectedSectionId={selectedSectionId}
+                  onSelectSection={(id) => handleSelectSection(id, Boolean(id))}
                   onChangeTitle={handleTitleChange}
                   onChangeData={(updater) => handleDataChange(updater)}
                   onToggleSectionVisibility={handleToggleSectionVisibility}
+                  onConnectActivity={handleConnectActivity}
+                  onDisconnectActivity={handleDisconnectActivity}
                   onCloseMobile={() => setMobileDrawer(null)}
                 />
               </aside>
@@ -822,6 +1133,49 @@ export function CanvasEditor({ portfolioId }: { portfolioId: string }) {
           </div>
         )}
       </div>
+
+      {/* Floating On-Canvas Contextual Popovers */}
+      {editorMode === "content" && activePopover?.type === "link" && (
+        <InlineLinkPopover
+          key={activePopover.key}
+          target={activePopover.target}
+          anchorEl={activePopover.anchorEl}
+          onClose={() => setActivePopover(null)}
+          onMutate={(updater) =>
+            handleDataChange(updater, { recordHistory: "immediate" })
+          }
+        />
+      )}
+
+      {editorMode === "content" && activePopover?.type === "image" && (
+        <InlineImagePopover
+          key={activePopover.key}
+          target={activePopover.target}
+          anchorEl={activePopover.anchorEl}
+          isPreviewOnly={!portfolio}
+          onClose={() => setActivePopover(null)}
+          onMutate={(updater) =>
+            handleDataChange(updater, { recordHistory: "immediate" })
+          }
+        />
+      )}
+
+      {editorMode === "content" && activePopover?.type === "activity" && (
+        <ActivityConnectPopover
+          key={activePopover.key}
+          platform={activePopover.platform}
+          activity={templateData.activity}
+          anchorEl={activePopover.anchorEl}
+          onClose={() => setActivePopover(null)}
+          onConnect={(profile, refresh) =>
+            handleConnectActivity(
+              { platform: activePopover.platform, profile },
+              refresh
+            )
+          }
+          onDisconnect={() => handleDisconnectActivity(activePopover.platform)}
+        />
+      )}
     </div>
   );
 }

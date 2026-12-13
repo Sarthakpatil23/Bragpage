@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     s3_bucket_name: str = "bragpage-assets"
     s3_public_base_url: str = ""
 
+    # Optional GitHub PAT for higher-limit GraphQL contribution fetches
+    github_token: str = ""
+
     @property
     def cors_origins(self) -> list[str]:
         origins = [self.frontend_url]

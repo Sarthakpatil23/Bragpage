@@ -213,6 +213,94 @@ html,
   transform: scale(0.97);
 }
 
+/* Framer / Linear-inspired calm inspector controls */
+.ed-prop-input {
+  width: 100%;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: light-dark(rgba(55, 53, 47, 0.05), rgba(255, 255, 255, 0.055));
+  color: var(--color-text-heading);
+  font-size: 12.5px;
+  outline: none;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms var(--ease-out-ui),
+    box-shadow 140ms var(--ease-out-ui);
+}
+
+.ed-prop-input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 0.6;
+}
+
+@media (hover: hover) {
+  .ed-prop-input:hover:not(:disabled):not(:focus) {
+    background: light-dark(rgba(55, 53, 47, 0.08), rgba(255, 255, 255, 0.085));
+  }
+}
+
+.ed-prop-input:focus {
+  border-color: var(--ed-selection);
+  background: var(--ed-surface-elevated);
+  box-shadow: 0 0 0 2.5px var(--ed-focus-ring);
+}
+
+.ed-list-row {
+  border-radius: 8px;
+  transition: background-color 140ms ease;
+}
+
+@media (hover: hover) {
+  .ed-list-row:hover {
+    background: light-dark(rgba(55, 53, 47, 0.048), rgba(255, 255, 255, 0.055));
+  }
+}
+
+.ed-drill-in {
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    opacity 150ms var(--ease-out-ui),
+    transform 160ms var(--ease-out-ui);
+}
+
+@starting-style {
+  .ed-drill-in {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+}
+
+.ed-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -3px;
+  width: 6px;
+  cursor: col-resize;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+}
+
+.ed-resize-handle::after {
+  content: "";
+  width: 2px;
+  height: 100%;
+  background: transparent;
+  transition: background-color 150ms ease;
+}
+
+@media (hover: hover) {
+  .ed-resize-handle:hover::after {
+    background: var(--ed-selection);
+  }
+}
+
+.ed-resize-handle[data-dragging="true"]::after {
+  background: var(--ed-selection);
+}
+
 /* Smooth panel accordion */
 .ed-acc-body {
   display: grid;
@@ -554,6 +642,30 @@ html,
   display: none;
 }
 
+/* Auto light/dark brand logo visibility (for Inspector & Popovers) */
+.bp-logo-dark {
+  display: none;
+}
+.bp-logo-light {
+  display: inline-block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bp-logo-dark {
+    display: inline-block;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bp-logo-light {
+    display: none;
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bp-logo-dark {
+  display: inline-block;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bp-logo-light {
+  display: none;
+}
+
 /* Accessible visually-hidden utility */
 .visually-hidden:where(:not(:focus-within, :active)) {
   position: absolute !important;
@@ -733,7 +845,44 @@ dialog.bp-dialog::backdrop {
   pointer-events: none;
 }
 
+/* On-canvas floating studio popovers (origin-aware, layered elevation, reduced-motion safe) */
+.ed-popover {
+  border-radius: 12px;
+  border: 1px solid var(--ed-border);
+  background: var(--ed-surface);
+  color: var(--color-text-primary);
+  overscroll-behavior: contain;
+  box-shadow:
+    0 16px 40px -10px light-dark(rgba(15, 23, 42, 0.18), rgba(0, 0, 0, 0.65)),
+    0 4px 12px -2px light-dark(rgba(15, 23, 42, 0.08), rgba(0, 0, 0, 0.4)),
+    0 0 0 1px light-dark(rgba(15, 23, 42, 0.04), rgba(255, 255, 255, 0.05));
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  transition:
+    opacity 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@starting-style {
+  .ed-popover {
+    opacity: 0;
+    transform: scale(0.96) translateY(-2px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .ed-popover,
+  .ed-drill-in {
+    transform: none;
+    transition: opacity 120ms ease;
+  }
+  @starting-style {
+    .ed-popover,
+    .ed-drill-in {
+      opacity: 0;
+      transform: none;
+    }
+  }
   .bp-btn,
   .bp-btn-primary,
   .bp-btn-dark,
