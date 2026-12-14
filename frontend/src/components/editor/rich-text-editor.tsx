@@ -11,17 +11,22 @@ import Placeholder from "@tiptap/extension-placeholder";
 import {
   Bold,
   Code,
+  Heading2,
+  Heading3,
   Highlighter,
   Italic,
   Link2,
   List,
   ListOrdered,
   Palette,
+  Pilcrow,
+  Quote,
   RemoveFormatting,
   Strikethrough,
   Underline as UnderlineIcon,
   Unlink,
 } from "lucide-react";
+import { DropdownSelect } from "@/components/ui/dropdown";
 
 const TEXT_COLORS = [
   { label: "Default", value: "" },
@@ -236,28 +241,39 @@ function SelectionBubbleMenu({
       className="z-50 flex max-w-[calc(100vw-24px)] flex-wrap items-center gap-0.5 rounded-[11px] border border-[var(--ed-bubble-border)] bg-[var(--ed-bubble-bg)] px-1.5 py-1 text-neutral-100 shadow-[0_14px_36px_-8px_rgba(0,0,0,0.48)] backdrop-blur-md"
     >
       {/* Block Type */}
-      <label htmlFor="bubble-block-type" className="visually-hidden">
-        Text style
-      </label>
-      <select
+      <DropdownSelect
         id="bubble-block-type"
+        ariaLabel="Text style"
+        variant="bubble"
+        preserveEditorSelection
+        align="start"
+        matchTriggerWidth={false}
+        minWidth={146}
         value={state.blockType}
-        onChange={(e) => handleBlockChange(e.target.value)}
-        className="h-7 cursor-pointer rounded-md border border-white/10 bg-white/[0.07] px-1.5 text-[11.5px] font-medium text-neutral-100 outline-none focus:border-indigo-400"
-      >
-        <option value="paragraph" className="bg-[#18181b] text-white">
-          Text
-        </option>
-        <option value="h2" className="bg-[#18181b] text-white">
-          H2
-        </option>
-        <option value="h3" className="bg-[#18181b] text-white">
-          H3
-        </option>
-        <option value="blockquote" className="bg-[#18181b] text-white">
-          Quote
-        </option>
-      </select>
+        onChange={handleBlockChange}
+        options={[
+          {
+            value: "paragraph",
+            label: "Text",
+            icon: <Pilcrow className="h-3.5 w-3.5" strokeWidth={1.75} />,
+          },
+          {
+            value: "h2",
+            label: "Heading 2",
+            icon: <Heading2 className="h-3.5 w-3.5" strokeWidth={1.75} />,
+          },
+          {
+            value: "h3",
+            label: "Heading 3",
+            icon: <Heading3 className="h-3.5 w-3.5" strokeWidth={1.75} />,
+          },
+          {
+            value: "blockquote",
+            label: "Quote",
+            icon: <Quote className="h-3.5 w-3.5" strokeWidth={1.75} />,
+          },
+        ]}
+      />
 
       <span
         role="separator"

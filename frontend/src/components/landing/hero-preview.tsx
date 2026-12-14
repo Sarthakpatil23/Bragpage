@@ -185,8 +185,7 @@ export function HeroPreview() {
             {data.handle}
           </div>
 
-          <div className="hidden items-center gap-1.5 text-[11px] font-medium text-[var(--color-text-muted)] sm:flex">
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          <div className="hidden items-center text-[11px] font-medium text-[var(--color-text-muted)] sm:flex">
             <span>Published</span>
           </div>
         </div>

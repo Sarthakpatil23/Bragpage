@@ -14,6 +14,7 @@ export interface PortfolioSummary {
   theme_mode: ThemeMode;
   accent_color: string;
   section_count: number;
+  draft_content?: Record<string, unknown>;
 }
 
 export interface PortfolioDetail extends PortfolioSummary {

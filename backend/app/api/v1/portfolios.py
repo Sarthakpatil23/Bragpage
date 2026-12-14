@@ -48,6 +48,7 @@ def _to_summary(portfolio: Portfolio) -> PortfolioSummary:
         theme_mode=mode,
         accent_color=str(theme.get("accentColor", "#4338ca")),
         section_count=len(sections),
+        draft_content=content if isinstance(content, dict) else {},
     )
 
 
@@ -55,7 +56,6 @@ def _to_detail(portfolio: Portfolio) -> PortfolioDetail:
     summary = _to_summary(portfolio)
     return PortfolioDetail(
         **summary.model_dump(),
-        draft_content=portfolio.draft_content or {},
         published_content=portfolio.published_content,
     )
 

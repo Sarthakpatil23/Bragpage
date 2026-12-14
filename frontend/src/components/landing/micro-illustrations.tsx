@@ -1050,8 +1050,7 @@ export function AutoCollapseGraphic() {
         <span className="text-[12px] font-semibold text-[var(--color-text-heading)]">
           About &amp; Bio
         </span>
-        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--color-success-text)]">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+        <span className="text-[11px] font-medium text-[var(--color-text-secondary)]">
           Visible
         </span>
       </div>
@@ -1060,8 +1059,7 @@ export function AutoCollapseGraphic() {
         <span className="text-[12px] font-semibold text-[var(--color-text-heading)]">
           Projects (3)
         </span>
-        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--color-success-text)]">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+        <span className="text-[11px] font-medium text-[var(--color-text-secondary)]">
           Visible
         </span>
       </div>

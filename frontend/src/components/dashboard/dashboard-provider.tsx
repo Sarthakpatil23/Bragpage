@@ -8,7 +8,6 @@ import React, {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
 import { AuthUser, fetchCurrentUser, logoutUser } from "@/lib/auth";
 import {
   CreatePortfolioPayload,
@@ -152,10 +151,48 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
 
   if (loading || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--dash-canvas-bg)] text-[var(--color-text-muted)]">
-        <div className="flex items-center gap-2.5 text-[14px] font-medium">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          <span>Loading your workspace…</span>
+      <div
+        role="status"
+        aria-label="Loading workspace"
+        className="flex min-h-dvh bg-[var(--dash-canvas-bg)]"
+      >
+        <span className="sr-only">Loading your workspace…</span>
+        {/* Figma Sidebar Skeleton */}
+        <aside className="hidden w-[244px] shrink-0 border-r border-[var(--color-border-hairline)] bg-[var(--dash-sidebar-bg)] p-3 lg:flex lg:flex-col lg:justify-between">
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 px-1 py-1">
+              <div className="dash-skeleton-pulse h-6.5 w-6.5 rounded-full" />
+              <div className="dash-skeleton-pulse h-4 w-28 rounded" />
+            </div>
+            <div className="dash-skeleton-pulse h-8 w-full rounded-lg" />
+            <div className="space-y-1.5 pt-2">
+              <div className="dash-skeleton-pulse h-8 w-full rounded-lg" />
+              <div className="dash-skeleton-pulse h-8 w-full rounded-lg" />
+              <div className="dash-skeleton-pulse h-8 w-full rounded-lg" />
+            </div>
+          </div>
+          <div className="dash-skeleton-pulse h-5 w-20 rounded" />
+        </aside>
+
+        {/* Main File Browser Skeleton */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex h-14 items-center justify-between border-b border-[var(--color-border-hairline)] px-6">
+            <div className="dash-skeleton-pulse h-5 w-24 rounded" />
+            <div className="dash-skeleton-pulse h-8 w-32 rounded-lg" />
+          </div>
+          <div className="mx-auto w-full max-w-[1280px] flex-1 px-6 py-6">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="flex flex-col">
+                  <div className="dash-skeleton-pulse aspect-[16/10] w-full rounded-[12px]" />
+                  <div className="mt-2.5 flex items-center justify-between px-0.5">
+                    <div className="dash-skeleton-pulse h-4 w-32 rounded" />
+                    <div className="dash-skeleton-pulse h-7 w-7 rounded-lg" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     );

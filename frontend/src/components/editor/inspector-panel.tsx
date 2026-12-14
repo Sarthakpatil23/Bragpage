@@ -31,6 +31,7 @@ import {
   X,
 } from "lucide-react";
 import { VINIT_SECTIONS_META } from "@/components/portfolio/vinit/vinit-template";
+import { DropdownSelect } from "@/components/ui/dropdown";
 import {
   SOCIAL_PLATFORMS,
   SocialPlatformIcon,
@@ -437,25 +438,35 @@ function CleanSocialList({
               {isEditing && (
                 <div className="mx-1.5 mt-1 mb-2 space-y-2 rounded-[9px] bg-[var(--ed-surface)] p-2.5 ring-1 ring-[var(--ed-border)]">
                   <div className="flex items-center gap-1.5">
-                    <select
-                      aria-label="Social platform"
+                    <DropdownSelect<VinitSocialLink["platform"]>
+                      ariaLabel="Social platform"
+                      variant="field"
                       value={item.platform}
-                      onChange={(e) => {
-                        const platform = e.target.value as VinitSocialLink["platform"];
-                        const match = SOCIAL_PLATFORMS.find((p) => p.value === platform);
+                      onChange={(platform) => {
+                        const match = SOCIAL_PLATFORMS.find(
+                          (p) => p.value === platform
+                        );
                         updateSocial(idx, {
                           platform,
                           label: match?.label ?? platform,
                         });
                       }}
-                      className="ed-prop-input h-7 flex-1 px-2 text-[12px]"
-                    >
-                      {SOCIAL_PLATFORMS.map((p) => (
-                        <option key={p.value} value={p.value}>
-                          {p.label}
-                        </option>
-                      ))}
-                    </select>
+                      searchable
+                      searchPlaceholder="Filter platforms…"
+                      matchTriggerWidth={false}
+                      minWidth={210}
+                      className="h-7 flex-1"
+                      options={SOCIAL_PLATFORMS.map((p) => ({
+                        value: p.value,
+                        label: p.label,
+                        icon: (
+                          <SocialPlatformIcon
+                            platform={p.value}
+                            className="h-3.5 w-3.5"
+                          />
+                        ),
+                      }))}
+                    />
                     <button
                       type="button"
                       onClick={() => removeSocial(idx)}
@@ -553,8 +564,7 @@ function ActivityInspector({
         title="Source"
         action={
           isConnected ? (
-            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-emerald-500">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            <span className="font-mono text-[11px] text-[var(--color-text-secondary)]">
               @{username}
             </span>
           ) : (
@@ -2120,18 +2130,12 @@ export function InspectorPanel({
             type="button"
             onClick={() => onToggleSectionVisibility(selectedSectionId)}
             aria-pressed={!isHidden}
-            className={`ed-press inline-flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2 text-[11px] font-medium transition-colors ${
+            className={`ed-press inline-flex h-6 shrink-0 cursor-pointer items-center rounded-full border px-2 text-[11px] font-medium transition-colors ${
               isHidden
                 ? "border-[var(--ed-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)]"
-                : "border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                : "border-[var(--ed-border-strong)] bg-[var(--ed-surface)] text-[var(--color-text-heading)]"
             }`}
           >
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                isHidden ? "bg-[var(--color-text-muted)]/50" : "bg-emerald-500"
-              }`}
-              aria-hidden="true"
-            />
             <span>{isHidden ? "Hidden" : "Visible"}</span>
           </button>
 

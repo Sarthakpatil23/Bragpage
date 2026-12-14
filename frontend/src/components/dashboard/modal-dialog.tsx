@@ -88,12 +88,12 @@ export function ModalDialog({
         <div className="p-6">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h1
+              <h2
                 id={titleId}
                 className="text-[18px] font-bold leading-[1.2] tracking-[-0.015em] text-[var(--color-text-heading)]"
               >
                 {title}
-              </h1>
+              </h2>
               {description && (
                 <p
                   id={descId}
@@ -107,9 +107,9 @@ export function ModalDialog({
               type="button"
               onClick={onClose}
               aria-label="Close dialog"
-              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[var(--color-text-muted)] transition-colors duration-150 hover:bg-[var(--color-hover-ghost)] hover:text-[var(--color-text-heading)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-cta-solid)]"
+              className="bp-btn-secondary bp-btn-icon-sm shrink-0"
             >
-              <X className="h-4 w-4" aria-hidden="true" />
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
           <div className="mt-5">{children}</div>

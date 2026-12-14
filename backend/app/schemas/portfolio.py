@@ -128,8 +128,8 @@ class PortfolioSummary(BaseModel):
     theme_mode: ThemeMode = "dark"
     accent_color: str = "#4338ca"
     section_count: int = 0
+    draft_content: dict[str, Any] = Field(default_factory=dict)
 
 
 class PortfolioDetail(PortfolioSummary):
-    draft_content: dict[str, Any]
     published_content: dict[str, Any] | None = None

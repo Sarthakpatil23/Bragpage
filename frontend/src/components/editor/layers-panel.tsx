@@ -314,11 +314,8 @@ export function LayersPanel({
         </div>
 
         <div className="flex items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-full border border-[var(--ed-border)] bg-[var(--ed-surface)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--color-text-muted)] tabular-nums">
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-success-text)]" />
-            <span>
-              {visibleCount}/{data.sectionOrder.length}
-            </span>
+          <span className="inline-flex items-center rounded-full border border-[var(--ed-border)] bg-[var(--ed-surface)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--color-text-muted)] tabular-nums">
+            {visibleCount}/{data.sectionOrder.length}
           </span>
 
           {onCloseMobile && (

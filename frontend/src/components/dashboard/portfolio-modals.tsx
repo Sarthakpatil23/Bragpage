@@ -145,16 +145,16 @@ function CreatePortfolioForm({
           <span className="mb-1.5 block text-[13px] font-semibold text-[var(--color-text-heading)]">
             Canvas mode
           </span>
-          <div className="grid grid-cols-2 gap-1.5 rounded-[10px] border border-[var(--dash-card-border)] bg-[var(--color-bg-subtle)] p-1">
+          <div className="grid grid-cols-2 gap-1.5">
             <button
               type="button"
               onClick={() => setThemeMode("dark")}
               aria-pressed={themeMode === "dark"}
-              className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-[13px] font-medium transition-colors ${
+              className={
                 themeMode === "dark"
-                  ? "bg-[var(--color-bg-surface)] text-[var(--color-text-heading)] shadow-xs"
-                  : "text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
-              }`}
+                  ? "bp-btn-dark bp-btn-sm w-full"
+                  : "bp-btn-secondary bp-btn-sm w-full"
+              }
             >
               <Moon className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Dark</span>
@@ -163,11 +163,11 @@ function CreatePortfolioForm({
               type="button"
               onClick={() => setThemeMode("light")}
               aria-pressed={themeMode === "light"}
-              className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-[13px] font-medium transition-colors ${
+              className={
                 themeMode === "light"
-                  ? "bg-[var(--color-bg-surface)] text-[var(--color-text-heading)] shadow-xs"
-                  : "text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
-              }`}
+                  ? "bp-btn-dark bp-btn-sm w-full"
+                  : "bp-btn-secondary bp-btn-sm w-full"
+              }
             >
               <Sun className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Light</span>
@@ -223,7 +223,7 @@ function CreatePortfolioForm({
               <span>Creating…</span>
             </>
           ) : (
-            <span>Create draft</span>
+            <span>Create portfolio</span>
           )}
         </button>
       </div>
@@ -253,7 +253,7 @@ export function CreatePortfolioModal() {
       open={createModalOpen}
       onClose={closeCreateModal}
       title="New portfolio"
-      description="Create a fresh draft saved straight to your Neon Postgres workspace."
+      description="Pick a name, URL slug, and starting canvas theme. You can change everything later."
     >
       <CreatePortfolioForm
         defaultTitle={defaultTitle}
@@ -436,7 +436,7 @@ export function DeletePortfolioModal() {
           type="button"
           onClick={handleConfirm}
           disabled={deleting}
-          className="inline-flex h-[34px] cursor-pointer items-center justify-center gap-1.5 rounded-[9px] bg-[#dc2626] px-3.5 text-[13.5px] font-medium text-white transition-colors hover:bg-[#b91c1c] disabled:cursor-not-allowed disabled:opacity-50"
+          className="bp-btn-danger bp-btn-sm"
         >
           {deleting ? (
             <>

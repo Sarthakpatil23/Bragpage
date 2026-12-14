@@ -69,7 +69,13 @@ export function ThemeToggle({
     <button
       type="button"
       onClick={handleToggle}
-      className={className ? `inline-flex cursor-pointer items-center justify-center transition-colors ${className}` : "bp-btn-secondary bp-btn-icon"}
+      className={
+        className
+          ? className.includes("bp-btn-")
+            ? className
+            : `inline-flex cursor-pointer items-center justify-center transition-colors ${className}`
+          : "bp-btn-secondary bp-btn-icon"
+      }
       title={title}
     >
       <span className="bp-theme-icon-sun items-center justify-center">
