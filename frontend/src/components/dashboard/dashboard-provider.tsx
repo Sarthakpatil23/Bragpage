@@ -10,6 +10,11 @@ import React, {
 import { useRouter } from "next/navigation";
 import { AuthUser, fetchCurrentUser, logoutUser } from "@/lib/auth";
 import {
+  fetchGitHubHeatmap,
+  fetchLeetCodeHeatmap,
+  isActivityStale,
+} from "@/lib/integrations";
+import {
   CreatePortfolioPayload,
   PortfolioSummary,
   ThemeMode,
@@ -19,6 +24,10 @@ import {
   listPortfolios,
   updatePortfolio,
 } from "@/lib/portfolios";
+import {
+  hydrateVinitFromDocument,
+  serializeVinitToDocument,
+} from "@/templates/vinit-developer";
 
 export interface CreateModalDefaults {
   title?: string;
@@ -92,6 +101,88 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
         if (!active) return;
         setPortfolios(items);
         setLoading(false);
+
+        // Silently refresh any stale GitHub / LeetCode heatmaps so Dashboard previews stay up-to-date
+        void (async () => {
+          for (const item of items) {
+            if (!active || !item.draft_content) continue;
+            const hydrated = hydrateVinitFromDocument(
+              item.draft_content,
+              item.theme_mode
+            );
+            const ghUser = hydrated.activity.githubUsername?.trim();
+            const lcUser = hydrated.activity.leetcodeUsername?.trim();
+            const needGh =
+              Boolean(ghUser) &&
+              isActivityStale(
+                hydrated.activity.githubSyncedAt,
+                hydrated.activity.githubWeeks
+              );
+            const needLc =
+              Boolean(lcUser) &&
+              isActivityStale(
+                hydrated.activity.leetcodeSyncedAt,
+                hydrated.activity.leetcodeWeeks
+              );
+            if (!needGh && !needLc) continue;
+
+            let updatedActivity = { ...hydrated.activity };
+            let changed = false;
+
+            if (needGh && ghUser) {
+              try {
+                const payload = await fetchGitHubHeatmap(ghUser, true);
+                updatedActivity = {
+                  ...updatedActivity,
+                  githubUsername: payload.username,
+                  githubUrl: payload.profile_url,
+                  githubTotal: payload.total_contributions,
+                  githubWeeks: payload.weeks,
+                  githubSyncedAt: payload.fetched_at,
+                  yearLabel: payload.year_label,
+                };
+                changed = true;
+              } catch {
+                // Keep saved snapshot on transient failure
+              }
+            }
+
+            if (needLc && lcUser) {
+              try {
+                const payload = await fetchLeetCodeHeatmap(lcUser, true);
+                updatedActivity = {
+                  ...updatedActivity,
+                  leetcodeUsername: payload.username,
+                  leetcodeUrl: payload.profile_url,
+                  leetcodeTotal: payload.total_contributions,
+                  leetcodeWeeks: payload.weeks,
+                  leetcodeSyncedAt: payload.fetched_at,
+                  yearLabel: payload.year_label,
+                };
+                changed = true;
+              } catch {
+                // Keep saved snapshot on transient failure
+              }
+            }
+
+            if (!changed || !active) continue;
+            const nextDoc = serializeVinitToDocument(
+              { ...hydrated, activity: updatedActivity },
+              item.title,
+              item.accent_color
+            );
+            setPortfolios((prev) =>
+              prev.map((p) =>
+                p.id === item.id ? { ...p, draft_content: nextDoc } : p
+              )
+            );
+            try {
+              await updatePortfolio(item.id, { draft_content: nextDoc });
+            } catch {
+              // Non-blocking background persistence
+            }
+          }
+        })();
       } catch {
         if (active) {
           router.replace("/login");

@@ -5,7 +5,7 @@ import time
 from typing import Literal
 from urllib.parse import urlparse
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 import httpx
 from pydantic import BaseModel
 
@@ -30,7 +30,7 @@ TOTAL_HEADING_RE = re.compile(
 )
 COUNT_PREFIX_RE = re.compile(r"^\s*([\d,]+)\s+contribution", re.IGNORECASE)
 
-CACHE_TTL_SECONDS = 900  # 15 minutes
+CACHE_TTL_SECONDS = 300  # 5 minutes
 MAX_CACHE_ENTRIES = 500
 
 
@@ -168,13 +168,16 @@ def _group_days_into_weeks(days: list[ActivityDayCell]) -> list[list[ActivityDay
         week: list[ActivityDayCell] = []
         for offset in range(7):
             day_dt = cursor + timedelta(days=offset)
+            if day_dt > last_dt:
+                break
             iso = day_dt.isoformat()
             cell = by_date.get(iso)
             if cell is None:
                 week.append(ActivityDayCell(date=iso, count=0, level=0))
             else:
                 week.append(cell)
-        weeks.append(week)
+        if week:
+            weeks.append(week)
         cursor += timedelta(days=7)
 
     # Keep the latest 53 weeks at most to fit the 52/53-column grid neatly
@@ -343,6 +346,7 @@ async def fetch_github_contributions(username: str) -> ActivityHeatmapResponse:
                 headers={
                     "User-Agent": "Bragpage/1.0 (+https://bragpage.dev)",
                     "Accept": "text/html,application/xhtml+xml",
+                    "Cache-Control": "no-cache",
                 },
             )
     except httpx.HTTPError as exc:
@@ -422,11 +426,14 @@ def build_leetcode_heatmap(
         col: list[ActivityDayCell] = []
         for offset in range(7):
             day_dt = cursor + timedelta(days=offset)
+            if day_dt > today:
+                break
             iso = day_dt.isoformat()
-            cnt = counts_by_iso.get(iso, 0) if day_dt <= today else 0
+            cnt = counts_by_iso.get(iso, 0)
             total += cnt
             col.append(ActivityDayCell(date=iso, count=cnt, level=to_level(cnt)))
-        weeks.append(col)
+        if col:
+            weeks.append(col)
         cursor += timedelta(days=7)
 
     return ActivityHeatmapResponse(
@@ -489,11 +496,14 @@ async def fetch_leetcode_contributions(username: str) -> ActivityHeatmapResponse
 
 @router.get("/github-heatmap", response_model=ActivityHeatmapResponse)
 async def get_github_heatmap(
+    response: Response,
     profile: str = Query(..., min_length=1, max_length=200),
     refresh: bool = Query(False),
 ) -> ActivityHeatmapResponse:
+    response.headers["Cache-Control"] = "no-store"
     username = extract_github_username(profile)
-    cache_key = f"github:{username.lower()}"
+    today_utc = datetime.now(timezone.utc).date().isoformat()
+    cache_key = f"github:{username.lower()}:{today_utc}"
     if not refresh:
         cached = _get_cached(cache_key)
         if cached is not None:
@@ -506,11 +516,14 @@ async def get_github_heatmap(
 
 @router.get("/leetcode-heatmap", response_model=ActivityHeatmapResponse)
 async def get_leetcode_heatmap(
+    response: Response,
     profile: str = Query(..., min_length=1, max_length=200),
     refresh: bool = Query(False),
 ) -> ActivityHeatmapResponse:
+    response.headers["Cache-Control"] = "no-store"
     username = extract_leetcode_username(profile)
-    cache_key = f"leetcode:{username.lower()}"
+    today_utc = datetime.now(timezone.utc).date().isoformat()
+    cache_key = f"leetcode:{username.lower()}:{today_utc}"
     if not refresh:
         cached = _get_cached(cache_key)
         if cached is not None:

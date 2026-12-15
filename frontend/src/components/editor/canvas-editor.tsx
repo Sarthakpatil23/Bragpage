@@ -37,8 +37,10 @@ import { InspectorPanel } from "@/components/editor/inspector-panel";
 import { WireframeView } from "@/components/editor/wireframe-view";
 import { AuthUser, fetchCurrentUser } from "@/lib/auth";
 import {
+  ACTIVITY_STALE_MS,
   fetchGitHubHeatmap,
   fetchLeetCodeHeatmap,
+  isActivityStale,
 } from "@/lib/integrations";
 import {
   PortfolioDetail,
@@ -161,6 +163,12 @@ export function CanvasEditor({ portfolioId }: { portfolioId: string }) {
   const lastHistoryPushRef = useRef<number>(0);
   const portfolioRef = useRef<PortfolioDetail | null>(null);
   const titleRef = useRef<string>(title);
+  const templateDataRef = useRef<VinitTemplateData>(templateData);
+  const autoSyncAttemptRef = useRef<Map<string, number>>(new Map());
+
+  useEffect(() => {
+    templateDataRef.current = templateData;
+  }, [templateData]);
   const canvasScrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -427,6 +435,108 @@ export function CanvasEditor({ portfolioId }: { portfolioId: string }) {
     },
     [handleDataChange]
   );
+
+  // Automatically keep connected GitHub / LeetCode heatmaps fresh on load, tab focus, and every 15 min
+  useEffect(() => {
+    if (loading) return;
+    let cancelled = false;
+
+    const syncPlatformIfStale = async (platform: "github" | "leetcode") => {
+      const current = templateDataRef.current.activity;
+      const username =
+        platform === "github"
+          ? current.githubUsername?.trim()
+          : current.leetcodeUsername?.trim();
+      if (!username) return;
+
+      const syncedAt =
+        platform === "github" ? current.githubSyncedAt : current.leetcodeSyncedAt;
+      const weeks =
+        platform === "github" ? current.githubWeeks : current.leetcodeWeeks;
+
+      if (!isActivityStale(syncedAt, weeks)) return;
+
+      const attemptKey = `${platform}:${username.toLowerCase()}`;
+      const lastAttempt = autoSyncAttemptRef.current.get(attemptKey) ?? 0;
+      if (Date.now() - lastAttempt < 5 * 60 * 1000) return;
+      autoSyncAttemptRef.current.set(attemptKey, Date.now());
+
+      try {
+        const payload =
+          platform === "github"
+            ? await fetchGitHubHeatmap(username, true)
+            : await fetchLeetCodeHeatmap(username, true);
+        if (cancelled) return;
+
+        setTemplateData((prev) => {
+          const activeUser =
+            platform === "github"
+              ? prev.activity.githubUsername?.trim()
+              : prev.activity.leetcodeUsername?.trim();
+          if (
+            !activeUser ||
+            activeUser.toLowerCase() !== username.toLowerCase()
+          ) {
+            return prev;
+          }
+
+          const next: VinitTemplateData = {
+            ...prev,
+            activity:
+              platform === "github"
+                ? {
+                    ...prev.activity,
+                    githubUsername: payload.username,
+                    githubUrl: payload.profile_url,
+                    githubTotal: payload.total_contributions,
+                    githubWeeks: payload.weeks,
+                    githubSyncedAt: payload.fetched_at,
+                    yearLabel: payload.year_label,
+                  }
+                : {
+                    ...prev.activity,
+                    leetcodeUsername: payload.username,
+                    leetcodeUrl: payload.profile_url,
+                    leetcodeTotal: payload.total_contributions,
+                    leetcodeWeeks: payload.weeks,
+                    leetcodeSyncedAt: payload.fetched_at,
+                    yearLabel: payload.year_label,
+                  },
+          };
+          scheduleSave(next);
+          return next;
+        });
+      } catch {
+        // Silent fallback: keep last saved snapshot if upstream is unreachable
+      }
+    };
+
+    const runAutoSync = () => {
+      void syncPlatformIfStale("github");
+      void syncPlatformIfStale("leetcode");
+    };
+
+    runAutoSync();
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        runAutoSync();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    const intervalId = window.setInterval(runAutoSync, ACTIVITY_STALE_MS);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.clearInterval(intervalId);
+    };
+  }, [
+    loading,
+    templateData.activity.githubUsername,
+    templateData.activity.leetcodeUsername,
+    scheduleSave,
+  ]);
 
   const editorBridge = useMemo<VinitCanvasEditorBridge>(
     () => ({

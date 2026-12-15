@@ -68,6 +68,7 @@ def test_parse_github_contributions_html() -> None:
     assert parsed.profile_url == "https://github.com/octocat"
     assert parsed.total_contributions == 1248
     assert len(parsed.weeks) == 1
+    assert len(parsed.weeks[0]) == 3  # Does not pad future days past last date
     assert parsed.weeks[0][0] == ActivityDayCell(date="2026-03-08", count=0, level=0)
     assert parsed.weeks[0][1] == ActivityDayCell(date="2026-03-09", count=5, level=2)
     assert parsed.weeks[0][2] == ActivityDayCell(date="2026-03-10", count=12, level=4)
