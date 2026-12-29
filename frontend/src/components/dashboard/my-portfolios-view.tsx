@@ -281,14 +281,22 @@ export function MyPortfoliosView() {
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => openCreateModal()}
-          className="bp-btn-primary bp-btn-sm shrink-0 pl-3"
-        >
-          <Plus className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-          <span>New portfolio</span>
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <Link
+            href="/dashboard/new"
+            className="bp-btn-secondary bp-btn-sm shrink-0"
+          >
+            <span>Build from scratch</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => openCreateModal()}
+            className="bp-btn-primary bp-btn-sm shrink-0 pl-3"
+          >
+            <Plus className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+            <span>New portfolio</span>
+          </button>
+        </div>
       </header>
 
       {/* Main Content Container */}
@@ -422,14 +430,13 @@ export function MyPortfoliosView() {
                   <span>Preview</span>
                 </Link>
 
-                <button
-                  type="button"
-                  onClick={() => openCreateModal()}
+                <Link
+                  href="/dashboard/new"
                   className="bp-btn-secondary bp-btn-sm"
                 >
                   <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  <span>Start blank</span>
-                </button>
+                  <span>Build from scratch</span>
+                </Link>
               </div>
             </div>
           </section>

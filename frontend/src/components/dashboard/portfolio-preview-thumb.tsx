@@ -4,11 +4,16 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { VinitDeveloperTemplate } from "@/components/portfolio/vinit/vinit-template";
+import { PortfolioRenderer } from "@/components/renderer/portfolio-renderer";
 import { ThemeMode } from "@/lib/portfolios";
 import {
   VinitTemplateData,
   hydrateVinitFromDocument,
 } from "@/templates/vinit-developer";
+import {
+  isV2Document,
+  type PortfolioDocument,
+} from "@/types/portfolio";
 
 const VIRTUAL_WIDTH = 860;
 const VIRTUAL_HEIGHT = 538; // 16:10 aspect ratio (860 / 1.6)
@@ -16,6 +21,14 @@ const SCROLL_SPEED_PX_PER_SEC = 185;
 
 export function getTemplatePresetLabel(preset: string): string {
   switch (preset) {
+    case "open-builder":
+      return "Open Builder";
+    case "clean-career":
+      return "Clean Career";
+    case "editorial-rails":
+      return "Editorial Rails";
+    case "custom":
+      return "Custom Canvas";
     case "vinit-developer":
     case "minimal-dark":
     case "minimal-light":
@@ -232,16 +245,28 @@ export function PortfolioPreviewThumb({
   hoverLabel,
   className = "",
 }: PortfolioPreviewThumbProps) {
-  const previewData = useMemo<VinitTemplateData>(() => {
+  const v2Doc = useMemo<PortfolioDocument | null>(() => {
+    if (presetData || !isV2Document(draftContent)) return null;
+    return {
+      ...draftContent,
+      theme: {
+        ...draftContent.theme,
+        mode: themeMode,
+      },
+    };
+  }, [draftContent, presetData, themeMode]);
+
+  const previewData = useMemo<VinitTemplateData | null>(() => {
+    if (v2Doc) return null;
     const base = presetData
       ? presetData
       : hydrateVinitFromDocument(draftContent, themeMode);
     return { ...base, mode: themeMode };
-  }, [draftContent, presetData, themeMode]);
+  }, [v2Doc, draftContent, presetData, themeMode]);
 
   return (
     <PortfolioPreviewStage
-      themeMode={previewData.mode}
+      themeMode={themeMode}
       href={href}
       ariaLabel={ariaLabel}
       isPublished={isPublished}
@@ -249,7 +274,11 @@ export function PortfolioPreviewThumb({
       hoverLabel={hoverLabel}
       className={className}
     >
-      <VinitDeveloperTemplate data={previewData} editable={false} />
+      {v2Doc ? (
+        <PortfolioRenderer document={v2Doc} mode="editor" />
+      ) : (
+        <VinitDeveloperTemplate data={previewData!} editable={false} />
+      )}
     </PortfolioPreviewStage>
   );
 }

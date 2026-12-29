@@ -13,6 +13,7 @@ import {
   Loader2,
   LogOut,
   Menu,
+  PlusSquare,
   Search,
   X,
 } from "lucide-react";
@@ -162,10 +163,20 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const publishedCount = portfolios.filter((p) => p.is_published).length;
 
   const isTemplatesActive = pathname.startsWith("/dashboard/templates");
+  const isBuildFromScratchActive = pathname.startsWith("/dashboard/new");
   const isAllPortfoliosActive = pathname === "/dashboard" && !filterParam;
   const isDraftsActive = pathname === "/dashboard" && filterParam === "drafts";
   const isPublishedActive =
     pathname === "/dashboard" && filterParam === "published";
+
+  // Full-focus creation canvas for /dashboard/new (eliminates sidebar noise)
+  if (isBuildFromScratchActive) {
+    return (
+      <div className="min-h-dvh bg-[var(--dash-canvas-bg)] text-[var(--color-text-primary)]">
+        {children}
+      </div>
+    );
+  }
 
   const navItemClass = (active: boolean) =>
     `flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-cta-solid)] ${
@@ -329,6 +340,22 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               <span className="truncate">Templates</span>
             </span>
             <span className="text-[11px] tabular-nums opacity-70">1</span>
+          </Link>
+
+          <Link
+            href="/dashboard/new"
+            onClick={() => setMobileNavOpen(false)}
+            aria-current={isBuildFromScratchActive ? "page" : undefined}
+            className={`mt-0.5 ${navItemClass(isBuildFromScratchActive)}`}
+          >
+            <span className="flex min-w-0 items-center gap-2.5">
+              <PlusSquare
+                className="h-3.5 w-3.5 shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span className="truncate">Build from scratch</span>
+            </span>
           </Link>
         </div>
       </div>

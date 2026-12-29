@@ -28,6 +28,7 @@ import {
   hydrateVinitFromDocument,
   serializeVinitToDocument,
 } from "@/templates/vinit-developer";
+import { isV2Document } from "@/types/portfolio";
 
 export interface CreateModalDefaults {
   title?: string;
@@ -105,7 +106,9 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
         // Silently refresh any stale GitHub / LeetCode heatmaps so Dashboard previews stay up-to-date
         void (async () => {
           for (const item of items) {
-            if (!active || !item.draft_content) continue;
+            if (!active || !item.draft_content || isV2Document(item.draft_content)) {
+              continue;
+            }
             const hydrated = hydrateVinitFromDocument(
               item.draft_content,
               item.theme_mode
