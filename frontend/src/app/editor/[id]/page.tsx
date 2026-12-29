@@ -1,6 +1,6 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
-import { CanvasEditor } from "@/components/editor/canvas-editor";
+import { EditorRouter } from "@/components/editor/editor-router";
 
 export const metadata: Metadata = {
   title: "Canvas Editor — Bragpage",
@@ -13,7 +13,7 @@ async function EditorContent({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return <CanvasEditor portfolioId={id} />;
+  return <EditorRouter portfolioId={id} />;
 }
 
 export default function EditorPage({
