@@ -1197,3 +1197,337 @@ dialog.bp-dialog[open]::backdrop {
     transition: none !important;
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/*  Bragpage v2 Centered-Column Portfolio PageShell (Export-Ready Tokens)     */
+/* -------------------------------------------------------------------------- */
+
+.bp-shell {
+  /* Explicit light defaults (fallback for browsers without light-dark()) */
+  --bp-bg-outer: #fafafa;
+  --bp-bg-column: #ffffff;
+  --bp-surface: #f4f4f5;
+  --bp-surface-elevated: #ffffff;
+  --bp-ink-heading: #09090b;
+  --bp-ink: #27272a;
+  --bp-ink-secondary: #52525b;
+  --bp-ink-muted: #71717a;
+  --bp-border: rgba(9, 9, 11, 0.09);
+  --bp-border-strong: rgba(9, 9, 11, 0.16);
+  --bp-rail: rgba(9, 9, 11, 0.11);
+  --bp-hatch: rgba(9, 9, 11, 0.075);
+  --bp-pattern: rgba(9, 9, 11, 0.08);
+  --bp-pattern-strong: rgba(9, 9, 11, 0.13);
+  --bp-accent: #6366f1;
+  --bp-column-max: 740px;
+
+  position: relative;
+  width: 100%;
+  min-height: 100%;
+  container-type: inline-size;
+  container-name: bp-page;
+  scroll-padding-block-start: 4.5rem;
+  background-color: var(--bp-bg-outer);
+  color: var(--bp-ink);
+  accent-color: var(--bp-accent);
+  overflow-x: clip;
+}
+
+.bp-shell[data-mode="light"] {
+  color-scheme: only light;
+  background-color: var(--bp-bg-outer);
+  color: var(--bp-ink);
+  accent-color: var(--bp-accent);
+}
+
+.bp-shell[data-mode="dark"] {
+  color-scheme: only dark;
+  --bp-bg-outer: #0b0b0d;
+  --bp-bg-column: #0d0d10;
+  --bp-surface: #141418;
+  --bp-surface-elevated: #19191f;
+  --bp-ink-heading: #fafafa;
+  --bp-ink: #e4e4e7;
+  --bp-ink-secondary: #a1a1aa;
+  --bp-ink-muted: #71717a;
+  --bp-border: rgba(255, 255, 255, 0.09);
+  --bp-border-strong: rgba(255, 255, 255, 0.16);
+  --bp-rail: rgba(255, 255, 255, 0.11);
+  --bp-hatch: rgba(255, 255, 255, 0.065);
+  --bp-pattern: rgba(255, 255, 255, 0.08);
+  --bp-pattern-strong: rgba(255, 255, 255, 0.14);
+
+  /* Mandatory re-specification of inherited colors under color-scheme override */
+  background-color: var(--bp-bg-outer);
+  color: var(--bp-ink);
+  accent-color: var(--bp-accent);
+}
+
+/* Column width presets */
+.bp-shell[data-width="narrow"] {
+  --bp-column-max: 680px;
+}
+.bp-shell[data-width="standard"] {
+  --bp-column-max: 740px;
+}
+.bp-shell[data-width="wide"] {
+  --bp-column-max: 800px;
+}
+
+/* Font pairings */
+.bp-shell[data-font="inter"],
+.bp-shell[data-font="sans"] {
+  font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+.bp-shell[data-font="editorial"],
+.bp-shell[data-font="serif"] {
+  font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+.bp-shell[data-font="mono"] {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* 6 Curated Pure-CSS Margin Backdrops (Zero external assets, Dark/Light aware) */
+.bp-shell[data-backdrop="solid"] {
+  background-image: none;
+}
+
+.bp-shell[data-backdrop="dots"] {
+  background-image: radial-gradient(circle, var(--bp-pattern-strong) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.bp-shell[data-backdrop="grid"] {
+  background-image:
+    linear-gradient(to right, var(--bp-pattern) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--bp-pattern) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.bp-shell[data-backdrop="crosshatch"] {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 9px,
+    var(--bp-pattern) 9px,
+    var(--bp-pattern) 10px
+  );
+}
+
+.bp-shell[data-backdrop="grain-glow"] {
+  background-image:
+    radial-gradient(
+      68% 36% at 50% 0%,
+      color-mix(in oklch, var(--bp-accent) 16%, transparent),
+      transparent 75%
+    ),
+    radial-gradient(circle, var(--bp-pattern) 0.75px, transparent 0.75px);
+  background-size: 100% 100%, 14px 14px;
+}
+
+.bp-shell[data-backdrop="dither-night"] {
+  background-image:
+    radial-gradient(
+      34% 48% at 12% 22%,
+      color-mix(in oklch, var(--bp-accent) 20%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      32% 46% at 88% 72%,
+      color-mix(in oklch, #f59e0b 14%, transparent),
+      transparent 74%
+    ),
+    radial-gradient(circle, var(--bp-pattern-strong) 1px, transparent 1px),
+    radial-gradient(circle, var(--bp-pattern) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 8px 8px, 8px 8px;
+  background-position: 0 0, 0 0, 0 0, 4px 4px;
+}
+
+/* Centered Column Container (Strictly 1D vertical stack) */
+.bp-shell-column {
+  position: relative;
+  width: 100%;
+  max-width: var(--bp-column-max);
+  min-height: 100%;
+  margin-inline: auto;
+  container-type: inline-size;
+  container-name: bp-column;
+}
+
+/* Frame Style: Open Minimal (Vinit / Vedant) */
+.bp-shell[data-frame="open"] .bp-shell-column {
+  --bp-col-pad-inline: clamp(1.125rem, 4cqi, 2rem);
+  background-color: transparent;
+  padding-inline: var(--bp-col-pad-inline);
+}
+
+/* Frame Style: Vertical Guide Rails (Aetos) */
+.bp-shell[data-frame="rails"] .bp-shell-column {
+  --bp-col-pad-inline: clamp(1.25rem, 4.5cqi, 2.25rem);
+  background-color: var(--bp-bg-column);
+  border-inline: 1px solid var(--bp-rail);
+  padding-inline: var(--bp-col-pad-inline);
+}
+
+/* Frame Style: Framed Bordered Column */
+.bp-shell[data-frame="bordered"] .bp-shell-outer {
+  padding-block: clamp(1rem, 3cqi, 2rem);
+  padding-inline: clamp(0.75rem, 3cqi, 1.5rem);
+}
+
+.bp-shell[data-frame="bordered"] .bp-shell-column {
+  --bp-col-pad-inline: clamp(1.25rem, 4.5cqi, 2.25rem);
+  background-color: var(--bp-bg-column);
+  border: 1px solid var(--bp-border-strong);
+  border-radius: 16px;
+  padding-inline: var(--bp-col-pad-inline);
+}
+
+/* Section Dividers (Span full column interior cleanly) */
+.bp-divider-space {
+  height: 2.25rem;
+}
+
+.bp-divider-line {
+  width: 100%;
+  height: 1px;
+  margin-block: 1.75rem;
+  background-color: var(--bp-border);
+}
+
+.bp-divider-hatched {
+  height: 18px;
+  margin-block: 1.5rem;
+  margin-inline: calc(var(--bp-col-pad-inline, 1.5rem) * -1);
+  border-block: 1px dashed var(--bp-border);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 5px,
+    var(--bp-hatch) 5px,
+    var(--bp-hatch) 6px
+  );
+}
+
+.bp-shell[data-frame="open"] .bp-divider-hatched {
+  margin-inline: 0;
+  border-radius: 4px;
+}
+
+/* Bottom clearance when a floating bottom dock is active */
+.bp-shell[data-has-dock="true"] .bp-shell-column {
+  padding-block-end: 6.5rem;
+}
+
+/* Portfolio v2 shared variant helpers (Modern Web Guidance + better-ui/a11y) */
+.bp-shell {
+  --bp-img-outline: oklch(0 0 0 / 0.1);
+}
+
+.bp-shell[data-mode="dark"] {
+  --bp-img-outline: oklch(1 0 0 / 0.1);
+}
+
+.bp-shell .bp-serif {
+  font-family: var(--font-wordmark), Georgia, "Times New Roman", serif;
+}
+
+.bp-shell .bp-img-frame {
+  outline: 1px solid var(--bp-img-outline);
+  outline-offset: -1px;
+}
+
+.bp-shell .bp-focus-ring:focus-visible {
+  outline: 2px solid var(--bp-accent);
+  outline-offset: 2px;
+}
+
+.bp-shell .bp-underline-link {
+  text-decoration: underline;
+  text-underline-position: from-font;
+  text-decoration-thickness: from-font;
+  text-decoration-color: var(--bp-border-strong);
+  transition: color 150ms ease, text-decoration-color 150ms ease;
+}
+
+.bp-shell .bp-underline-link:hover {
+  color: var(--bp-ink-heading);
+  text-decoration-color: var(--bp-accent);
+}
+
+/* Native <details> accordion animation (Modern Web Guidance progressive enhancement) */
+.bp-exp-details > summary {
+  list-style: none;
+}
+
+.bp-exp-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.bp-exp-details > summary .bp-exp-chevron {
+  transform: rotate(0deg);
+}
+
+.bp-exp-details[open] > summary .bp-exp-chevron {
+  transform: rotate(180deg);
+}
+
+.bp-exp-details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.bp-exp-details:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bp-exp-details > summary .bp-exp-chevron {
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .bp-exp-details::details-content {
+    transition: block-size 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      content-visibility 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition-behavior: allow-discrete;
+  }
+}
+
+/* Tactile slot entrance for live setup preview (emil-design-eng + apple-design) */
+.bp-slot-enter {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@starting-style {
+  .bp-slot-enter {
+    opacity: 0;
+    transform: translateY(5px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-slot-enter {
+    transform: none;
+    transition: opacity 120ms ease;
+  }
+  @starting-style {
+    .bp-slot-enter {
+      opacity: 0;
+      transform: none;
+    }
+  }
+}
+
+/* Hide raw scrollbars inside live scaled portfolio preview stages */
+.bp-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.bp-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
