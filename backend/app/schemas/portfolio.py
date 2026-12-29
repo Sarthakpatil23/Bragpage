@@ -4,8 +4,40 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.services.slugs import RESERVED_SLUGS, is_valid_username
 
-SectionType = Literal["hero", "about", "projects", "experience", "contact"]
+SectionType = Literal[
+    "navigation",
+    "header",
+    "hero",
+    "about",
+    "experience",
+    "projects",
+    "oss",
+    "activity",
+    "skills",
+    "blogs",
+    "achievements",
+    "education",
+    "contact",
+    "footer",
+]
 ThemeMode = Literal["light", "dark"]
+ColumnWidth = Literal["narrow", "standard", "wide"]
+FrameStyle = Literal["open", "rails", "bordered"]
+DividerStyle = Literal["space", "line", "hatched"]
+BackdropStyle = Literal[
+    "solid",
+    "dots",
+    "grid",
+    "crosshatch",
+    "grain-glow",
+    "dither-night",
+]
+ArchitectureId = Literal[
+    "open-builder",
+    "clean-career",
+    "editorial-rails",
+    "custom",
+]
 
 
 class PortfolioMeta(BaseModel):
@@ -22,19 +54,37 @@ class PortfolioTheme(BaseModel):
     model_config = {"populate_by_name": True}
 
 
+class PortfolioLayout(BaseModel):
+    architecture_id: ArchitectureId = Field(
+        default="open-builder", alias="architectureId"
+    )
+    column_width: ColumnWidth = Field(default="standard", alias="columnWidth")
+    frame_style: FrameStyle = Field(default="open", alias="frameStyle")
+    divider_style: DividerStyle = Field(default="space", alias="dividerStyle")
+    backdrop_style: BackdropStyle = Field(default="solid", alias="backdropStyle")
+
+    model_config = {"populate_by_name": True}
+
+
 class PortfolioSection(BaseModel):
     id: str = Field(..., min_length=1, max_length=64)
     type: SectionType
-    variant: str = Field(..., min_length=1, max_length=64)
+    variant: str | None = Field(default=None, min_length=1, max_length=64)
     visible: bool = True
     order: int = Field(default=0, ge=0)
     props: dict[str, Any] = Field(default_factory=dict)
+    variant_options: dict[str, Any] = Field(
+        default_factory=dict, alias="variantOptions"
+    )
+
+    model_config = {"populate_by_name": True}
 
 
 class PortfolioDocument(BaseModel):
     schema_version: int = Field(default=1, alias="schemaVersion", ge=1)
     meta: PortfolioMeta = Field(default_factory=PortfolioMeta)
     theme: PortfolioTheme = Field(default_factory=PortfolioTheme)
+    layout: PortfolioLayout | None = None
     sections: list[PortfolioSection] = Field(default_factory=list)
 
     model_config = {"populate_by_name": True}

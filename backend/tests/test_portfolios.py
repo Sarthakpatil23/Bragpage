@@ -81,3 +81,116 @@ async def test_portfolios_crud_with_db() -> None:
             await session.execute(delete(User).where(User.email == email))
             await session.commit()
         await engine.dispose()
+
+
+def test_portfolio_document_v2_schema_validation() -> None:
+    from pydantic import ValidationError
+    from app.schemas.portfolio import PortfolioDocument
+
+    # v2 document with layout shell, pre-placed nav, and empty content slots
+    doc = PortfolioDocument.model_validate(
+        {
+            "schemaVersion": 2,
+            "meta": {
+                "title": "Sarthak — Software Engineer",
+                "description": "Systems & web portfolio",
+            },
+            "theme": {
+                "preset": "editorial-dark",
+                "mode": "dark",
+                "accentColor": "#6366f1",
+                "fontFamily": "inter",
+            },
+            "layout": {
+                "architectureId": "editorial-rails",
+                "columnWidth": "narrow",
+                "frameStyle": "rails",
+                "dividerStyle": "hatched",
+                "backdropStyle": "dither-night",
+            },
+            "sections": [
+                {
+                    "id": "sec_nav_1",
+                    "type": "navigation",
+                    "variant": "floating-dock",
+                    "visible": True,
+                    "order": 0,
+                    "props": {"links": [{"label": "Work", "href": "#projects"}]},
+                    "variantOptions": {"showThemeToggle": True},
+                },
+                {
+                    "id": "sec_hero_1",
+                    "type": "hero",
+                    "variant": None,
+                    "visible": True,
+                    "order": 1,
+                    "props": {},
+                },
+                {
+                    "id": "sec_oss_1",
+                    "type": "oss",
+                    "variant": "pr-ledger",
+                    "visible": True,
+                    "order": 2,
+                    "props": {"items": []},
+                },
+                {
+                    "id": "sec_activity_1",
+                    "type": "activity",
+                    "variant": None,
+                    "visible": True,
+                    "order": 3,
+                },
+            ],
+        }
+    )
+
+    dumped = doc.model_dump(by_alias=True)
+    assert dumped["schemaVersion"] == 2
+    assert dumped["layout"]["architectureId"] == "editorial-rails"
+    assert dumped["layout"]["backdropStyle"] == "dither-night"
+    assert dumped["sections"][0]["variantOptions"] == {"showThemeToggle": True}
+    assert dumped["sections"][1]["variant"] is None
+    assert dumped["sections"][3]["variant"] is None
+
+    # v1 document without layout remains valid
+    v1_doc = PortfolioDocument.model_validate(
+        {
+            "schemaVersion": 1,
+            "meta": {"title": "Legacy Vinit"},
+            "theme": {"mode": "dark"},
+            "sections": [
+                {
+                    "id": "sec_hero",
+                    "type": "hero",
+                    "variant": "vinit-hero",
+                    "visible": True,
+                    "order": 0,
+                    "props": {},
+                }
+            ],
+        }
+    )
+    assert v1_doc.schema_version == 1
+    assert v1_doc.layout is None
+
+    # Empty string variant is rejected (must be None for empty slot or non-empty string)
+    with pytest.raises(ValidationError):
+        PortfolioDocument.model_validate(
+            {
+                "schemaVersion": 2,
+                "sections": [
+                    {"id": "sec_1", "type": "projects", "variant": "", "order": 0}
+                ],
+            }
+        )
+
+    # Invalid layout backdrop is rejected
+    with pytest.raises(ValidationError):
+        PortfolioDocument.model_validate(
+            {
+                "schemaVersion": 2,
+                "layout": {"backdropStyle": "invalid-pattern"},
+                "sections": [],
+            }
+        )

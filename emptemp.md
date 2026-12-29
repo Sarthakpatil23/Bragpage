@@ -1,6 +1,6 @@
 # Bragpage — Empty Template / Build-from-Scratch Architecture & Ideation (`emptemp.md`)
 
-> **Status:** Ideation & Architecture Blueprint (Living Document)  
+> **Status:** Finalized Design Blueprint (Ready for Implementation)  
 > **Scope:** Path B from [IDEA.md](./IDEA.md) — guided section selection, architecture blueprint generation, and Figma-like empty canvas customization inside Bragpage's unified Studio Editor.
 
 ---
@@ -189,7 +189,7 @@ Currently, `backend/app/schemas/portfolio.py` and `frontend/src/types/portfolio.
     "columnWidth": "standard",
     "frameStyle": "rails",
     "dividerStyle": "hatched",
-    "backdropStyle": "ambient-dots"
+    "backdropStyle": "dither-night"
   },
   "sections": [
     {
@@ -249,7 +249,7 @@ Currently, `backend/app/schemas/portfolio.py` and `frontend/src/types/portfolio.
   - `columnWidth`: `"narrow"` (680px) | `"standard"` (740px) | `"wide"` (800px)
   - `frameStyle`: `"open"` | `"rails"` | `"bordered"`
   - `dividerStyle`: `"space"` | `"line"` | `"hatched"`
-  - `backdropStyle`: `"solid"` | `"dots"` | `"grid"` | `"ambient"`
+  - `backdropStyle`: `"solid"` | `"dots"` | `"grid"` | `"crosshatch"` | `"grain-glow"` | `"dither-night"`
   - `architectureId`: `"open-builder" | "clean-career" | "editorial-rails" | "custom"` (informational metadata, never locks editing)
 - **Backward Compatibility:** Existing `schemaVersion: 1` documents (Vinit template) continue rendering cleanly via a version check or an automatic `v1 -> v2` hydrator until Vinit itself is expressed natively as a `v2` preset.
 
@@ -349,12 +349,79 @@ In `backend/app/schemas/portfolio.py`:
 
 ---
 
-## 7. Open Topics for Next Ideation Session
+## 7. Finalized Design Decisions (Locked In)
 
-Things we intentionally kept open to brainstorm and refine next:
+All five previously open design areas are now finalized for implementation:
 
-1. **Architecture Generator Rules:** How exactly should the 2–3 architectures be designed, named, and adapted when a user picks unusual section combinations (e.g., only 3 sections vs. 9 sections)?
-2. **Starter Variant Catalog:** Exact list of 2–3 variants to build first for each section type (and how closely to mirror the Vinit / Vedant / Aetos reference aesthetics).
-3. **Ambient Margin Backdrops:** For the "Editorial Rails" style (like Reference 3), should users pick from curated built-in CSS/canvas patterns (dot matrix, ASCII/pixel texture, subtle grain, radial glow) and/or upload a custom side-margin image?
-4. **Section-Specific Integrations:** How should live integrations (`GitHub` / `LeetCode` heatmaps, `Open Source` merged PR fetcher) behave when dropped from an empty slot?
-5. **Template Unification Timing:** Whether to run `v2` alongside the existing `v1` Vinit editor first (zero risk to existing templates) and unify afterward, or migrate Vinit immediately in Phase 1.
+### 7.1 Architecture Generator Rules (Deterministic 3-Blueprint Engine)
+A pure deterministic TypeScript module (`frontend/src/lib/architecture-generator.ts`) generates **3 distinct single-column blueprints** instantaneously from the user's selected sections (zero LLM latency or non-determinism).
+
+- **Intake Guardrails:**
+  - `hero` is pre-selected by default; at least **2 sections** are required to continue.
+  - `navigation` is automatically included in the generated shell (and can be hidden or deleted inside the editor) so each blueprint's navigation personality is immediately clear.
+  - Optional Step 1 focus pill (*Show off projects*, *Land a role / internship*, *Minimal personal home*) **ranks and badges (`Recommended`)** the best-matching blueprint first without hiding the other two.
+
+- **The 3 Blueprints & Section Priority Rules** *(each filters strictly to the user's selected sections)*:
+  1. **`open-builder` — Open Builder (Proof-First · Vinit-inspired)**
+     - Shell: `columnWidth: "standard"` (740px), `frameStyle: "open"`, `dividerStyle: "space"`, `backdropStyle: "solid"`, Nav: `navigation/top-minimal`.
+     - Order: `navigation` → `hero` → `about` → `activity` → `projects` → `oss` → `experience` → `education` → `skills` → `blogs` → `achievements` → `contact` → `footer`.
+  2. **`clean-career` — Clean Career (Resume-First · Vedant-inspired)**
+     - Shell: `columnWidth: "standard"` (740px), `frameStyle: "open"`, `dividerStyle: "line"`, `backdropStyle: "solid"`, Nav: `navigation/top-pill`.
+     - Order: `navigation` → `hero` → `about` → `experience` → `education` → `projects` → `oss` → `skills` → `achievements` → `activity` → `blogs` → `contact` → `footer`.
+  3. **`editorial-rails` — Editorial Rails (Compact Index · Aetos-inspired)**
+     - Shell: `columnWidth: "narrow"` (680px), `frameStyle: "rails"`, `dividerStyle: "hatched"`, `backdropStyle: "dither-night"`, Nav: `navigation/floating-dock` (pinned bottom).
+     - Order: `hero` → `about` → `projects` → `oss` → `experience` → `blogs` → `activity` → `skills` → `achievements` → `education` → `contact` → `footer` + bottom `navigation` dock.
+
+- **Edge-Case Handling:**
+  - **Small picks (2–4 sections):** Even when section order looks similar, the 3 blueprints remain visually unmistakable via column width, shell framing, divider style, nav placement, and typography pairing.
+  - **Large picks (7+ sections):** Auto-populates anchor links in the pre-placed `navigation` section, capped to the top 4–5 highest-priority selected sections so the nav bar never overflows.
+
+---
+
+### 7.2 Starter Variant Catalog (13 Sections · 29 Curated Variants)
+Each section launches with 2–3 high-craft variants engineered for the ~680–760px centered column and sharing one canonical `props` shape for lossless swapping:
+
+| Section | Starter Variants | Notes |
+|---|---|---|
+| `navigation` | `top-minimal`, `top-pill`, `floating-dock` | Flush bar, centered glass pill, or bottom icon dock |
+| `hero` | `inline-avatar`, `profile-header`, `editorial-serif` | Covers Vinit, Vedant, and Aetos hero archetypes |
+| `about` | `prose-story`, `facts-grid` | Optional standalone extended About below Hero |
+| `experience` | `accordion-rows`, `vertical-timeline` | Expandable company/role rows or timeline rail |
+| `projects` | `visual-cards`, `minimal-rows`, `featured-stack` | 2-col preview cards, scannable title+year rows, or 1-col horizontal cards |
+| `oss` | `pr-ledger`, `repo-cards` | Merged `#PR` ledger rows (Aetos-style) or 2-col repo summary cards |
+| `activity` | `dual-heatmap`, `compact-stats` | Live GitHub/LeetCode 52-week heatmap or sleek 3-metric bar |
+| `skills` | `icon-pills`, `grouped-matrix` | Reuses existing `tech-icons.tsx` badges or categorized rows |
+| `blogs` | `article-list`, `editorial-cards` | Stacked title/summary/read-time rows or 2-col writing cards |
+| `achievements` | `award-cards`, `compact-honors` | Highlighted award cards or single-line scannable honors |
+| `education` | `academic-rows`, `minimal-line` | Degree/institution rows with dates or ultra-compact 1-line block |
+| `contact` | `social-cta`, `minimal-inline` | Headline + CTA + socials or clean 1-line copy-email prompt |
+| `footer` | `minimal-bar`, `centered-note` | Split left/right metadata bar or centered colophon |
+
+---
+
+### 7.3 Ambient Margin Backdrops (Curated Pure CSS/SVG Presets)
+For the left/right margins outside the centered column, launch with **6 curated, lightweight, zero-storage CSS/SVG presets** (works cleanly in Dark & Light modes and stays 100% standalone for future GitHub export):
+
+1. `solid` — Clean flat canvas (default for *Open Builder* and *Clean Career*).
+2. `dots` — Subtle architectural dot-matrix pattern.
+3. `grid` — Fine hairline drafting grid with soft radial edge fade.
+4. `crosshatch` — Subtle diagonal etched lines complementing hatched dividers.
+5. `grain-glow` — Ambient radial glow with fine CSS noise texture.
+6. `dither-night` — Atmospheric dithered dot/pixel margin texture inspired by Reference 3 (Aetos), implemented via lightweight tiled SVG/CSS (default for *Editorial Rails*).
+
+*Custom margin image upload (`backdropStyle: "custom-image"`) is deferred to post-MVP using the existing `/api/v1/uploads` R2 flow.*
+
+---
+
+### 7.4 Live Integrations Inside Empty Slots
+- **`activity` (GitHub / LeetCode):** Dropping an `activity` variant populates a realistic deterministic sample heatmap plus an inline **"Connect GitHub / LeetCode"** CTA pill (and Inspector control). Clicking it opens the existing `ActivityConnectPopover`, calls `GET /api/v1/integrations/github-heatmap` or `leetcode-heatmap`, saves the snapshot to `section.props`, and auto-refreshes via `isActivityStale` (>15 min).
+- **`oss` (Open Source):** Launches with full manual/inline editing of PR/repo rows (with crisp sample rows on drop so users see the format immediately). Follow-up enhancement: add `GET /api/v1/integrations/github-prs?username=...` (cached public GitHub Search API lookup) to power a one-click **"Import merged PRs"** button in the Inspector while preserving manual overrides.
+
+---
+
+### 7.5 `v1` → `v2` Rollout Strategy (Coexistence First, Unification Second)
+- **Side-by-side coexistence (Phases 1–4):** Keep existing `schemaVersion: 1` Vinit portfolios running on the current `CanvasEditor` untouched so there is **zero regression risk** to Path A while building Path B.
+- **Clean dispatch in `/editor/[id]`:**
+  - `draft_content.schemaVersion === 2` → mounts the new modular `StudioEditor` (sharing `EditorTopBar`, panel chrome, theme tokens, save/publish flow, and styling).
+  - `draft_content.schemaVersion === 1` (or legacy) → mounts existing `CanvasEditor`.
+- **Unification (Phase 5):** Register Vinit's components as `v2` variants inside `SECTION_REGISTRY`, write a pure `migrateV1ToV2(doc)` converter, and retire the duplicate v1 editor path so Path A and Path B run on one single engine.

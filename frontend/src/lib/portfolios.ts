@@ -28,6 +28,7 @@ export interface CreatePortfolioPayload {
   theme_preset?: string;
   theme_mode?: ThemeMode;
   accent_color?: string;
+  draft_content?: Record<string, unknown>;
 }
 
 export interface UpdatePortfolioPayload {
