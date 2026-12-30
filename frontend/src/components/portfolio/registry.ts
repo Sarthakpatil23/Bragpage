@@ -52,12 +52,139 @@ export interface SectionDefinition<TType extends SectionType = SectionType> {
   recommendedByDefault: boolean;
   /** Hides legacy/merged section types from new-section pickers */
   hiddenFromCatalog?: boolean;
+  /** Clean blank-canvas props used when the user builds from scratch (zero fake info) */
+  defaultEmptyProps: () => SectionPropsMap[TType];
+  /** Demo props reserved strictly for pre-filled template previews */
   defaultSampleProps: () => SectionPropsMap[TType];
   variants: VariantDefinition<TType>[];
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Canonical Sample Data Factories (Populated When Dropping a Variant)       */
+/*  Clean Blank-Canvas Factories (Zero Fake User Info for Build From Scratch) */
+/* -------------------------------------------------------------------------- */
+
+function emptyNavigationProps(): SectionPropsMap["navigation"] {
+  return {
+    brandLabel: "",
+    links: [],
+    dockSocials: [],
+  };
+}
+
+function emptyHeaderProps(): SectionPropsMap["header"] {
+  return {
+    imageUrl: "",
+    alt: "",
+    caption: "",
+    height: "md",
+  };
+}
+
+function emptyHeroProps(): SectionPropsMap["hero"] {
+  return {
+    greeting: "",
+    name: "",
+    headline: "",
+    subline: "",
+    bio: [],
+    avatarUrl: "",
+    avatarInitials: "",
+    location: "",
+    ctaLabel: "",
+    ctaHref: "",
+    socials: [],
+  };
+}
+
+function emptyAboutProps(): SectionPropsMap["about"] {
+  return {
+    heading: "About",
+    paragraphs: [],
+    facts: [],
+  };
+}
+
+function emptyExperienceProps(): SectionPropsMap["experience"] {
+  return {
+    heading: "Experience",
+    items: [],
+  };
+}
+
+function emptyProjectsProps(): SectionPropsMap["projects"] {
+  return {
+    heading: "Projects",
+    items: [],
+  };
+}
+
+function emptyOssProps(): SectionPropsMap["oss"] {
+  return {
+    heading: "Open Source",
+    items: [],
+  };
+}
+
+function emptyActivityProps(): SectionPropsMap["activity"] {
+  return {
+    heading: "Activity",
+    githubTotal: 0,
+    leetcodeTotal: 0,
+    yearLabel: "",
+  };
+}
+
+function emptySkillsProps(): SectionPropsMap["skills"] {
+  return {
+    heading: "Tech Stack",
+    items: [],
+    groups: [],
+  };
+}
+
+function emptyBlogsProps(): SectionPropsMap["blogs"] {
+  return {
+    heading: "Writing",
+    items: [],
+  };
+}
+
+function emptyAchievementsProps(): SectionPropsMap["achievements"] {
+  return {
+    heading: "Achievements",
+    items: [],
+  };
+}
+
+function emptyEducationProps(): SectionPropsMap["education"] {
+  return {
+    heading: "Education",
+    items: [],
+  };
+}
+
+function emptyContactProps(): SectionPropsMap["contact"] {
+  return {
+    heading: "Contact",
+    body: "",
+    email: "",
+    ctaLabel: "",
+    ctaHref: "",
+    availability: "",
+    socials: [],
+  };
+}
+
+function emptyFooterProps(): SectionPropsMap["footer"] {
+  return {
+    leftText: "",
+    rightText: "",
+    showBuiltWith: false,
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Canonical Sample Data Factories (For Pre-Filled Templates Only)           */
 /* -------------------------------------------------------------------------- */
 
 function sampleNavigationProps(): SectionPropsMap["navigation"] {
@@ -385,6 +512,7 @@ export const SECTION_REGISTRY: {
     anchorId: "top",
     allowMultiple: false,
     recommendedByDefault: true,
+    defaultEmptyProps: emptyNavigationProps,
     defaultSampleProps: sampleNavigationProps,
     variants: [
       {
@@ -423,6 +551,7 @@ export const SECTION_REGISTRY: {
     anchorId: "header",
     allowMultiple: false,
     recommendedByDefault: false,
+    defaultEmptyProps: emptyHeaderProps,
     defaultSampleProps: sampleHeaderProps,
     variants: [
       {
@@ -458,6 +587,7 @@ export const SECTION_REGISTRY: {
     anchorId: "hero",
     allowMultiple: false,
     recommendedByDefault: true,
+    defaultEmptyProps: emptyHeroProps,
     defaultSampleProps: sampleHeroProps,
     variants: [
       {
@@ -494,6 +624,7 @@ export const SECTION_REGISTRY: {
     allowMultiple: false,
     recommendedByDefault: false,
     hiddenFromCatalog: true,
+    defaultEmptyProps: emptyAboutProps,
     defaultSampleProps: sampleAboutProps,
     variants: [
       {
@@ -522,6 +653,7 @@ export const SECTION_REGISTRY: {
     anchorId: "experience",
     allowMultiple: false,
     recommendedByDefault: true,
+    defaultEmptyProps: emptyExperienceProps,
     defaultSampleProps: sampleExperienceProps,
     variants: [
       {
@@ -551,6 +683,7 @@ export const SECTION_REGISTRY: {
     anchorId: "projects",
     allowMultiple: true,
     recommendedByDefault: true,
+    defaultEmptyProps: emptyProjectsProps,
     defaultSampleProps: sampleProjectsProps,
     variants: [
       {
@@ -589,6 +722,7 @@ export const SECTION_REGISTRY: {
     anchorId: "oss",
     allowMultiple: false,
     recommendedByDefault: false,
+    defaultEmptyProps: emptyOssProps,
     defaultSampleProps: sampleOssProps,
     variants: [
       {
@@ -617,6 +751,7 @@ export const SECTION_REGISTRY: {
     anchorId: "activity",
     allowMultiple: false,
     recommendedByDefault: true,
+    defaultEmptyProps: emptyActivityProps,
     defaultSampleProps: sampleActivityProps,
     variants: [
       {
@@ -645,6 +780,7 @@ export const SECTION_REGISTRY: {
     anchorId: "skills",
     allowMultiple: false,
     recommendedByDefault: false,
+    defaultEmptyProps: emptySkillsProps,
     defaultSampleProps: sampleSkillsProps,
     variants: [
       {
@@ -673,6 +809,7 @@ export const SECTION_REGISTRY: {
     anchorId: "blogs",
     allowMultiple: false,
     recommendedByDefault: false,
+    defaultEmptyProps: emptyBlogsProps,
     defaultSampleProps: sampleBlogsProps,
     variants: [
       {
@@ -701,6 +838,7 @@ export const SECTION_REGISTRY: {
     anchorId: "achievements",
     allowMultiple: false,
     recommendedByDefault: false,
+    defaultEmptyProps: emptyAchievementsProps,
     defaultSampleProps: sampleAchievementsProps,
     variants: [
       {
@@ -729,6 +867,7 @@ export const SECTION_REGISTRY: {
     anchorId: "education",
     allowMultiple: false,
     recommendedByDefault: false,
+    defaultEmptyProps: emptyEducationProps,
     defaultSampleProps: sampleEducationProps,
     variants: [
       {
@@ -757,6 +896,7 @@ export const SECTION_REGISTRY: {
     anchorId: "contact",
     allowMultiple: false,
     recommendedByDefault: true,
+    defaultEmptyProps: emptyContactProps,
     defaultSampleProps: sampleContactProps,
     variants: [
       {
@@ -785,6 +925,7 @@ export const SECTION_REGISTRY: {
     anchorId: "footer",
     allowMultiple: false,
     recommendedByDefault: false,
+    defaultEmptyProps: emptyFooterProps,
     defaultSampleProps: sampleFooterProps,
     variants: [
       {
@@ -890,11 +1031,15 @@ export function createFilledSection<TType extends SectionType>(
     props?: Partial<SectionPropsMap[TType]>;
     variantOptions?: Record<string, unknown>;
     visible?: boolean;
+    /** Opt-in to demo sample copy (pre-filled templates only). Defaults to clean empty props. */
+    useSampleData?: boolean;
   }
 ): PortfolioSection {
   const def = SECTION_REGISTRY[type];
   const variantDef = getVariantDefinition(type, variantId);
-  const sampleProps = def.defaultSampleProps();
+  const baseProps = overrides?.useSampleData
+    ? def.defaultSampleProps()
+    : def.defaultEmptyProps();
   return {
     id: overrides?.id ?? generateSectionId(type),
     type,
@@ -902,7 +1047,7 @@ export function createFilledSection<TType extends SectionType>(
     visible: overrides?.visible ?? true,
     order,
     props: {
-      ...(sampleProps as unknown as Record<string, unknown>),
+      ...(baseProps as unknown as Record<string, unknown>),
       ...((overrides?.props ?? {}) as Record<string, unknown>),
     },
     variantOptions: {

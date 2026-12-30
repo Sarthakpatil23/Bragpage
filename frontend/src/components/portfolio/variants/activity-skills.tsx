@@ -4,9 +4,20 @@ import React, { useMemo, useState } from "react";
 import type { SectionComponentProps } from "@/components/portfolio/registry";
 import { TechStackIcon } from "@/components/portfolio/vinit/tech-icons";
 import {
+  BlankListPlaceholder,
   SectionHeading,
-  generateSampleActivityWeeks,
 } from "@/components/portfolio/variants/shared";
+import type { ActivityDayCell } from "@/templates/vinit-developer";
+
+function buildEmptyActivityWeeks(numWeeks = 52): ActivityDayCell[][] {
+  return Array.from({ length: numWeeks }, (_, w) =>
+    Array.from({ length: 7 }, (__, d) => ({
+      date: `${w}-${d}`,
+      count: 0,
+      level: 0 as const,
+    }))
+  );
+}
 
 const MONTH_LABELS = [
   "JAN",
@@ -46,21 +57,28 @@ export function ActivityDualHeatmap({
   props,
   theme,
   layout,
+  mode,
 }: SectionComponentProps<"activity">) {
   const [source, setSource] = useState<"github" | "leetcode">("github");
   const isDark = theme.mode === "dark";
 
-  const fallbackGh = useMemo(() => generateSampleActivityWeeks(0, 52), []);
-  const fallbackLc = useMemo(() => generateSampleActivityWeeks(7, 52), []);
+  const emptyWeeks = useMemo(() => buildEmptyActivityWeeks(52), []);
+  const hasGithub = Boolean(props.githubWeeks && props.githubWeeks.length > 0);
+  const hasLeetcode = Boolean(
+    props.leetcodeWeeks && props.leetcodeWeeks.length > 0
+  );
 
+  if (!hasGithub && !hasLeetcode && mode === "public") return null;
+
+  const isConnected = source === "github" ? hasGithub : hasLeetcode;
   const weeks =
     source === "github"
-      ? props.githubWeeks && props.githubWeeks.length > 0
-        ? props.githubWeeks
-        : fallbackGh
-      : props.leetcodeWeeks && props.leetcodeWeeks.length > 0
-        ? props.leetcodeWeeks
-        : fallbackLc;
+      ? hasGithub
+        ? props.githubWeeks!
+        : emptyWeeks
+      : hasLeetcode
+        ? props.leetcodeWeeks!
+        : emptyWeeks;
 
   const total =
     source === "github" ? props.githubTotal ?? 0 : props.leetcodeTotal ?? 0;
@@ -149,13 +167,20 @@ export function ActivityDualHeatmap({
           </div>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[0.75rem] text-[var(--bp-ink-muted)]">
-            <span className="tabular-nums">
-              <strong className="font-semibold text-[var(--bp-ink-heading)]">
-                {total.toLocaleString()}
-              </strong>{" "}
-              {source === "github" ? "CONTRIBUTIONS" : "SUBMISSIONS"} ·{" "}
-              {props.yearLabel || "2025–26"}
-            </span>
+            {isConnected ? (
+              <span className="tabular-nums">
+                <strong className="font-semibold text-[var(--bp-ink-heading)]">
+                  {total.toLocaleString()}
+                </strong>{" "}
+                {source === "github" ? "CONTRIBUTIONS" : "SUBMISSIONS"}
+                {props.yearLabel ? ` · ${props.yearLabel}` : ""}
+              </span>
+            ) : (
+              <span>
+                Connect your {source === "github" ? "GitHub" : "LeetCode"}{" "}
+                username in the inspector to load live activity
+              </span>
+            )}
             <span className="inline-flex items-center gap-1" aria-hidden="true">
               <span>LESS</span>
               {([0, 1, 2, 3, 4] as const).map((lvl) => (
@@ -180,15 +205,24 @@ export function ActivityCompactStats({
   props,
   theme,
   layout,
+  mode,
 }: SectionComponentProps<"activity">) {
   const isDark = theme.mode === "dark";
+  const hasAny =
+    Boolean(props.githubUsername) ||
+    Boolean(props.leetcodeUsername) ||
+    (props.githubTotal ?? 0) > 0 ||
+    (props.leetcodeTotal ?? 0) > 0;
+
   const sparkWeeks = useMemo(() => {
     const base =
       props.githubWeeks && props.githubWeeks.length > 0
         ? props.githubWeeks
-        : generateSampleActivityWeeks(2, 52);
+        : buildEmptyActivityWeeks(20);
     return base.slice(-20);
   }, [props.githubWeeks]);
+
+  if (!hasAny && mode === "public") return null;
 
   return (
     <div>
@@ -258,8 +292,23 @@ export function SkillsIconPills({
   props,
   theme,
   layout,
+  mode,
 }: SectionComponentProps<"skills">) {
   const isDark = theme.mode === "dark";
+  const items = props.items ?? [];
+
+  if (items.length === 0) {
+    if (mode === "public") return null;
+    return (
+      <div>
+        <SectionHeading title={props.heading || "Tech Stack"} layout={layout} />
+        <BlankListPlaceholder
+          label="Add your languages, frameworks, and tools in the inspector."
+          variant="pills"
+        />
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -288,12 +337,28 @@ export function SkillsGroupedMatrix({
   props,
   theme,
   layout,
+  mode,
 }: SectionComponentProps<"skills">) {
   const isDark = theme.mode === "dark";
   const groups =
     props.groups && props.groups.length > 0
       ? props.groups
-      : [{ category: "Core Stack", items: props.items ?? [] }];
+      : (props.items ?? []).length > 0
+        ? [{ category: "Core Stack", items: props.items ?? [] }]
+        : [];
+
+  if (groups.length === 0) {
+    if (mode === "public") return null;
+    return (
+      <div>
+        <SectionHeading title={props.heading || "Tech Stack"} layout={layout} />
+        <BlankListPlaceholder
+          label="Add your skills in the inspector."
+          variant="pills"
+        />
+      </div>
+    );
+  }
 
   return (
     <div>

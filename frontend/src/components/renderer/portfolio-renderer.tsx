@@ -42,15 +42,15 @@ function DefaultEmptySlotPlaceholder({ section }: { section: PortfolioSection })
   return (
     <div
       data-empty-slot={section.type}
-      className="flex min-h-[112px] flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-[var(--bp-border-strong)] bg-[var(--bp-surface)]/55 px-5 py-6 text-center"
+      className="rounded-2xl border-[1.5px] border-dotted border-[var(--bp-border-strong)] px-5 py-5"
     >
-      <span className="text-[13px] font-semibold tracking-tight text-[var(--bp-ink-heading)]">
-        {def.label} Slot
+      <span className="mb-3 block font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-[var(--bp-ink-muted)]">
+        {def.shortLabel}
       </span>
-      <span className="max-w-[340px] text-[12px] text-[var(--bp-ink-muted)]">
-        Drop a {def.shortLabel.toLowerCase()} component here or pick a variant
-        from the inspector.
-      </span>
+      <div aria-hidden="true" className="space-y-2.5">
+        <div className="h-9 w-2/3 rounded-lg border-[1.5px] border-dotted border-[var(--bp-border-strong)]" />
+        <div className="h-12 w-full rounded-lg border-[1.5px] border-dotted border-[var(--bp-border-strong)]" />
+      </div>
     </div>
   );
 }
@@ -164,7 +164,7 @@ export function PortfolioRenderer({
       >;
       const def = getSectionDefinition(section.type);
       const mergedProps = {
-        ...(def.defaultSampleProps() as unknown as Record<string, unknown>),
+        ...(def.defaultEmptyProps() as unknown as Record<string, unknown>),
         ...(section.props ?? {}),
       } as unknown as SectionPropsMap[SectionType];
 

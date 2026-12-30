@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type { SectionComponentProps } from "@/components/portfolio/registry";
 import {
+  BlankListPlaceholder,
   ExternalPillLink,
   SectionHeading,
 } from "@/components/portfolio/variants/shared";
@@ -53,8 +54,23 @@ export function ExperienceAccordionRows({
   props,
   variantOptions,
   layout,
+  mode,
 }: SectionComponentProps<"experience">) {
   const expandFirst = variantOptions.defaultExpandedFirst !== false;
+  const items = props.items ?? [];
+
+  if (items.length === 0) {
+    if (mode === "public") return null;
+    return (
+      <div>
+        <SectionHeading title={props.heading || "Experience"} layout={layout} />
+        <BlankListPlaceholder
+          label="Add your roles and experience in the inspector."
+          variant="rows"
+        />
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -147,7 +163,22 @@ export function ExperienceAccordionRows({
 export function ExperienceVerticalTimeline({
   props,
   layout,
+  mode,
 }: SectionComponentProps<"experience">) {
+  const items = props.items ?? [];
+
+  if (items.length === 0) {
+    if (mode === "public") return null;
+    return (
+      <div>
+        <SectionHeading title={props.heading || "Experience"} layout={layout} />
+        <BlankListPlaceholder
+          label="Add your roles and experience in the inspector."
+          variant="rows"
+        />
+      </div>
+    );
+  }
   return (
     <div>
       <SectionHeading title={props.heading || "Experience"} layout={layout} />
@@ -219,8 +250,23 @@ export function ProjectsVisualCards({
   props,
   variantOptions,
   layout,
+  mode,
 }: SectionComponentProps<"projects">) {
   const showStack = variantOptions.showStack !== false;
+  const items = props.items ?? [];
+
+  if (items.length === 0) {
+    if (mode === "public") return null;
+    return (
+      <div>
+        <SectionHeading title={props.heading || "Projects"} layout={layout} />
+        <BlankListPlaceholder
+          label="Add your projects in the inspector."
+          variant="cards"
+        />
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -330,8 +376,26 @@ export function ProjectsMinimalRows({
   props,
   variantOptions,
   layout,
+  mode,
 }: SectionComponentProps<"projects">) {
   const showYear = variantOptions.showYear !== false;
+  const items = props.items ?? [];
+
+  if (items.length === 0) {
+    if (mode === "public") return null;
+    return (
+      <div>
+        <SectionHeading
+          title={props.heading || "Projects"}
+          layout={layout}
+        />
+        <BlankListPlaceholder
+          label="Add your projects in the inspector."
+          variant="rows"
+        />
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -385,8 +449,23 @@ export function ProjectsFeaturedStack({
   props,
   variantOptions,
   layout,
+  mode,
 }: SectionComponentProps<"projects">) {
   const showStack = variantOptions.showStack !== false;
+  const items = props.items ?? [];
+
+  if (items.length === 0) {
+    if (mode === "public") return null;
+    return (
+      <div>
+        <SectionHeading title={props.heading || "Projects"} layout={layout} />
+        <BlankListPlaceholder
+          label="Add your projects in the inspector."
+          variant="rows"
+        />
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -511,7 +590,22 @@ function OssStatusPill({ status }: { status: OssItem["status"] }) {
 export function OssPrLedger({
   props,
   layout,
+  mode,
 }: SectionComponentProps<"oss">) {
+  const items = props.items ?? [];
+
+  if (items.length === 0) {
+    if (mode === "public") return null;
+    return (
+      <div>
+        <SectionHeading title={props.heading || "Open Source"} layout={layout} />
+        <BlankListPlaceholder
+          label="Add your pull requests or repos in the inspector."
+          variant="rows"
+        />
+      </div>
+    );
+  }
   return (
     <div>
       <SectionHeading title={props.heading || "Open Source"} layout={layout} />
@@ -570,7 +664,22 @@ export function OssPrLedger({
 export function OssRepoCards({
   props,
   layout,
+  mode,
 }: SectionComponentProps<"oss">) {
+  const items = props.items ?? [];
+
+  if (items.length === 0) {
+    if (mode === "public") return null;
+    return (
+      <div>
+        <SectionHeading title={props.heading || "Open Source"} layout={layout} />
+        <BlankListPlaceholder
+          label="Add your open-source repositories in the inspector."
+          variant="cards"
+        />
+      </div>
+    );
+  }
   return (
     <div>
       <SectionHeading title={props.heading || "Open Source"} layout={layout} />

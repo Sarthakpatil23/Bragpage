@@ -126,10 +126,59 @@ export function AvatarVisual({
   return (
     <span
       aria-hidden="true"
-      className={`bp-img-frame inline-flex shrink-0 items-center justify-center bg-[var(--bp-surface)] font-semibold tracking-tight text-[var(--bp-ink-heading)] ${sizeClass} ${radiusClass} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center border border-dashed border-[var(--bp-border-strong)] bg-[var(--bp-surface)]/55 font-semibold tracking-tight text-[var(--bp-ink-muted)] ${sizeClass} ${radiusClass} ${className}`}
     >
-      {(initials || name.slice(0, 2) || "BP").toUpperCase()}
+      {(initials || name.slice(0, 2) || "").toUpperCase()}
     </span>
+  );
+}
+
+/**
+ * Quiet dotted empty-state container shown inside filled v2 components
+ * in editor mode before the user adds their own items (zero fake copy).
+ */
+export function BlankListPlaceholder({
+  label,
+  variant = "rows",
+}: {
+  label: string;
+  variant?: "cards" | "rows" | "pills";
+}) {
+  return (
+    <div className="space-y-2.5">
+      {variant === "cards" && (
+        <div className="grid grid-cols-1 gap-3 @[500px]:grid-cols-2" aria-hidden="true">
+          {[0, 1].map((i) => (
+            <div
+              key={i}
+              className="h-32 rounded-xl border border-dashed border-[var(--bp-border-strong)] bg-[var(--bp-surface)]/30"
+            />
+          ))}
+        </div>
+      )}
+      {variant === "rows" && (
+        <div className="space-y-2" aria-hidden="true">
+          {[0, 1].map((i) => (
+            <div
+              key={i}
+              className="h-11 rounded-lg border border-dashed border-[var(--bp-border-strong)] bg-[var(--bp-surface)]/30"
+            />
+          ))}
+        </div>
+      )}
+      {variant === "pills" && (
+        <div className="flex flex-wrap gap-2" aria-hidden="true">
+          {[76, 64, 88, 72, 60].map((w, i) => (
+            <span
+              key={i}
+              className="h-8 rounded-lg border border-dashed border-[var(--bp-border-strong)] bg-[var(--bp-surface)]/30"
+              style={{ width: `${w}px` }}
+            />
+          ))}
+        </div>
+      )}
+      <p className="text-[0.8125rem] text-[var(--bp-ink-muted)]">{label}</p>
+    </div>
   );
 }
 

@@ -4,6 +4,7 @@ import React from "react";
 import { ArrowUpRight, Award, GraduationCap } from "lucide-react";
 import type { SectionComponentProps } from "@/components/portfolio/registry";
 import {
+  BlankListPlaceholder,
   ExternalPillLink,
   SectionHeading,
 } from "@/components/portfolio/variants/shared";
@@ -15,7 +16,21 @@ import {
 export function BlogsArticleList({
   props,
   layout,
+  mode,
 }: SectionComponentProps<"blogs">) {
+  const items = props.items ?? [];
+  if (items.length === 0) {
+    if (mode === "public") return null;
+    return (
+      <div>
+        <SectionHeading title={props.heading || "Writing"} layout={layout} />
+        <BlankListPlaceholder
+          label="Add your articles or notes in the inspector."
+          variant="rows"
+        />
+      </div>
+    );
+  }
   return (
     <div>
       <SectionHeading title={props.heading || "Writing"} layout={layout} />
@@ -61,7 +76,21 @@ export function BlogsArticleList({
 export function BlogsEditorialCards({
   props,
   layout,
+  mode,
 }: SectionComponentProps<"blogs">) {
+  const items = props.items ?? [];
+  if (items.length === 0) {
+    if (mode === "public") return null;
+    return (
+      <div>
+        <SectionHeading title={props.heading || "Writing"} layout={layout} />
+        <BlankListPlaceholder
+          label="Add your articles or notes in the inspector."
+          variant="cards"
+        />
+      </div>
+    );
+  }
   return (
     <div>
       <SectionHeading title={props.heading || "Writing"} layout={layout} />
@@ -121,7 +150,24 @@ export function BlogsEditorialCards({
 export function AchievementsAwardCards({
   props,
   layout,
+  mode,
 }: SectionComponentProps<"achievements">) {
+  const items = props.items ?? [];
+  if (items.length === 0) {
+    if (mode === "public") return null;
+    return (
+      <div>
+        <SectionHeading
+          title={props.heading || "Achievements"}
+          layout={layout}
+        />
+        <BlankListPlaceholder
+          label="Add awards, hackathon wins, or honors in the inspector."
+          variant="rows"
+        />
+      </div>
+    );
+  }
   return (
     <div>
       <SectionHeading
@@ -184,7 +230,24 @@ export function AchievementsAwardCards({
 export function AchievementsCompactHonors({
   props,
   layout,
+  mode,
 }: SectionComponentProps<"achievements">) {
+  const items = props.items ?? [];
+  if (items.length === 0) {
+    if (mode === "public") return null;
+    return (
+      <div>
+        <SectionHeading
+          title={props.heading || "Achievements"}
+          layout={layout}
+        />
+        <BlankListPlaceholder
+          label="Add awards or honors in the inspector."
+          variant="rows"
+        />
+      </div>
+    );
+  }
   return (
     <div>
       <SectionHeading
@@ -223,7 +286,21 @@ export function AchievementsCompactHonors({
 export function EducationAcademicRows({
   props,
   layout,
+  mode,
 }: SectionComponentProps<"education">) {
+  const items = props.items ?? [];
+  if (items.length === 0) {
+    if (mode === "public") return null;
+    return (
+      <div>
+        <SectionHeading title={props.heading || "Education"} layout={layout} />
+        <BlankListPlaceholder
+          label="Add your university or degrees in the inspector."
+          variant="rows"
+        />
+      </div>
+    );
+  }
   return (
     <div>
       <SectionHeading title={props.heading || "Education"} layout={layout} />
@@ -277,7 +354,21 @@ export function EducationAcademicRows({
 export function EducationMinimalLine({
   props,
   layout,
+  mode,
 }: SectionComponentProps<"education">) {
+  const items = props.items ?? [];
+  if (items.length === 0) {
+    if (mode === "public") return null;
+    return (
+      <div>
+        <SectionHeading title={props.heading || "Education"} layout={layout} />
+        <BlankListPlaceholder
+          label="Add your education in the inspector."
+          variant="rows"
+        />
+      </div>
+    );
+  }
   return (
     <div>
       <SectionHeading title={props.heading || "Education"} layout={layout} />

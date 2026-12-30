@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { Image as ImageIcon } from "lucide-react";
 import type { SectionComponentProps } from "@/components/portfolio/registry";
 
 const HEIGHT_CLASS: Record<"sm" | "md" | "lg", string> = {
@@ -9,127 +10,56 @@ const HEIGHT_CLASS: Record<"sm" | "md" | "lg", string> = {
   lg: "h-52 @[520px]:h-64",
 };
 
-/**
- * Built-in atmospheric cover backdrop rendered when no custom imageUrl is set.
- * Pure SVG/CSS (zero external assets, adapts to light & dark modes).
- */
-function AtmosphericCoverArt({
-  isDark,
-  accentFrom,
-  accentTo,
+function BlankHeaderFrame({
+  heightCls,
+  softEdge = false,
 }: {
-  isDark: boolean;
-  accentFrom?: string;
-  accentTo?: string;
+  heightCls: string;
+  softEdge?: boolean;
 }) {
-  const from = accentFrom || (isDark ? "#1a1c29" : "#dbeafe");
-  const to = accentTo || (isDark ? "#0d0d11" : "#fce7f3");
-
   return (
     <div
-      aria-hidden="true"
-      className="relative h-full w-full overflow-hidden"
-      style={{
-        background: `linear-gradient(135deg, ${from} 0%, ${to} 100%)`,
-      }}
+      className={`flex w-full flex-col items-center justify-center gap-1.5 border border-dashed border-[var(--bp-border-strong)] bg-[var(--bp-surface)]/35 text-[var(--bp-ink-muted)] ${
+        softEdge ? "rounded-2xl" : "rounded-xl"
+      } ${heightCls}`}
     >
-      <svg
-        viewBox="0 0 800 260"
-        preserveAspectRatio="xMidYMid slice"
-        className="h-full w-full"
-      >
-        <defs>
-          <radialGradient id="bp-hdr-glow" cx="52%" cy="32%" r="55%">
-            <stop
-              offset="0%"
-              stopColor={isDark ? "#818cf8" : "#ffffff"}
-              stopOpacity={isDark ? "0.28" : "0.75"}
-            />
-            <stop
-              offset="100%"
-              stopColor={isDark ? "#09090b" : "#f8fafc"}
-              stopOpacity="0"
-            />
-          </radialGradient>
-        </defs>
-        <rect width="800" height="260" fill="url(#bp-hdr-glow)" />
-        {/* Layered minimal horizon silhouettes */}
-        <path
-          d="M0 190 Q160 142 320 176 T640 160 T800 178 L800 260 L0 260 Z"
-          fill={isDark ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.08)"}
-        />
-        <path
-          d="M0 212 Q210 178 410 202 T800 194 L800 260 L0 260 Z"
-          fill={isDark ? "rgba(255,255,255,0.09)" : "rgba(15,23,42,0.12)"}
-        />
-        <circle
-          cx="430"
-          cy="86"
-          r={isDark ? "4.5" : "22"}
-          fill={isDark ? "#f87171" : "#ffffff"}
-          fillOpacity={isDark ? "0.85" : "0.65"}
-        />
-      </svg>
+      <ImageIcon className="h-4 w-4 opacity-70" aria-hidden="true" />
+      <span className="text-[0.8125rem]">
+        Add a header cover image URL in the inspector
+      </span>
     </div>
   );
 }
 
-function CoverMedia({
-  imageUrl,
-  alt,
-  isDark,
-  accentFrom,
-  accentTo,
-}: {
-  imageUrl?: string;
-  alt?: string;
-  isDark: boolean;
-  accentFrom?: string;
-  accentTo?: string;
-}) {
-  if (imageUrl && imageUrl.trim()) {
-    return (
-      /* eslint-disable-next-line @next/next/no-img-element */
-      <img
-        src={imageUrl}
-        alt={alt || ""}
-        className="h-full w-full object-cover"
-      />
-    );
-  }
-  return (
-    <AtmosphericCoverArt
-      isDark={isDark}
-      accentFrom={accentFrom}
-      accentTo={accentTo}
-    />
-  );
-}
-
 /**
- * Himanshu-style wide atmospheric cover banner with a smooth bottom fade
- * dissolving cleanly into the page canvas right above Hero / About.
+ * Himanshu-style wide cover banner with a smooth bottom fade dissolving into
+ * the column surface directly above Hero.
  */
 export function HeaderFadeBanner({
   props,
-  theme,
+  mode,
 }: SectionComponentProps<"header">) {
-  const isDark = theme.mode === "dark";
   const heightCls = HEIGHT_CLASS[props.height ?? "md"];
+  const hasImage = Boolean(props.imageUrl?.trim());
+
+  if (!hasImage) {
+    if (mode === "public") return null;
+    return (
+      <figure className="pb-4">
+        <BlankHeaderFrame heightCls={heightCls} />
+      </figure>
+    );
+  }
 
   return (
     <figure className="pb-4">
-      <div
-        className={`relative w-full overflow-hidden rounded-xl ${heightCls}`}
-      >
-        <CoverMedia
-          imageUrl={props.imageUrl}
-          alt={props.alt}
-          isDark={isDark}
-          accentFrom={props.accentFrom}
-          accentTo={props.accentTo}
+      <div className={`relative w-full overflow-hidden rounded-xl ${heightCls}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={props.imageUrl}
+          alt={props.alt || ""}
+          className="h-full w-full object-cover"
         />
-        {/* Bottom dissolve gradient into column surface */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 h-20"
@@ -149,15 +79,23 @@ export function HeaderFadeBanner({
 }
 
 /**
- * Palak-style scenic cover banner with softly feathered edges on all 4 sides
- * so artwork floats organically above the centered intro.
+ * Palak-style scenic cover banner with softly feathered edges on all 4 sides.
  */
 export function HeaderSoftEdge({
   props,
-  theme,
+  mode,
 }: SectionComponentProps<"header">) {
-  const isDark = theme.mode === "dark";
   const heightCls = HEIGHT_CLASS[props.height ?? "md"];
+  const hasImage = Boolean(props.imageUrl?.trim());
+
+  if (!hasImage) {
+    if (mode === "public") return null;
+    return (
+      <figure className="pb-5">
+        <BlankHeaderFrame heightCls={heightCls} softEdge />
+      </figure>
+    );
+  }
 
   return (
     <figure className="pb-5">
@@ -170,12 +108,11 @@ export function HeaderSoftEdge({
             "radial-gradient(ellipse 92% 86% at 50% 50%, #000 66%, transparent 100%)",
         }}
       >
-        <CoverMedia
-          imageUrl={props.imageUrl}
-          alt={props.alt}
-          isDark={isDark}
-          accentFrom={props.accentFrom}
-          accentTo={props.accentTo}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={props.imageUrl}
+          alt={props.alt || ""}
+          className="h-full w-full object-cover"
         />
       </div>
       {props.caption && (
@@ -188,26 +125,34 @@ export function HeaderSoftEdge({
 }
 
 /**
- * Crisp framed cover banner with pure 1px image outline and optional corner caption.
+ * Crisp framed cover banner with pure 1px image outline.
  */
 export function HeaderFramedCover({
   props,
-  theme,
+  mode,
 }: SectionComponentProps<"header">) {
-  const isDark = theme.mode === "dark";
   const heightCls = HEIGHT_CLASS[props.height ?? "md"];
+  const hasImage = Boolean(props.imageUrl?.trim());
+
+  if (!hasImage) {
+    if (mode === "public") return null;
+    return (
+      <figure className="pb-5">
+        <BlankHeaderFrame heightCls={heightCls} />
+      </figure>
+    );
+  }
 
   return (
     <figure className="pb-5">
       <div
         className={`bp-img-frame relative w-full overflow-hidden rounded-xl ${heightCls}`}
       >
-        <CoverMedia
-          imageUrl={props.imageUrl}
-          alt={props.alt}
-          isDark={isDark}
-          accentFrom={props.accentFrom}
-          accentTo={props.accentTo}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={props.imageUrl}
+          alt={props.alt || ""}
+          className="h-full w-full object-cover"
         />
       </div>
       {props.caption && (

@@ -33,10 +33,16 @@ export function NavigationTopMinimal({
   props,
   variantOptions,
   theme,
+  mode,
   onToggleThemeMode,
 }: SectionComponentProps<"navigation">) {
   const showThemeToggle = variantOptions.showThemeToggle !== false;
   const isDark = theme.mode === "dark";
+  const links = (props.links ?? []).filter((l) => l.label.trim().length > 0);
+
+  if (mode === "public" && links.length === 0 && !showThemeToggle) {
+    return null;
+  }
 
   return (
     <header className="pb-6">
@@ -44,23 +50,31 @@ export function NavigationTopMinimal({
         aria-label="Primary"
         className="flex flex-wrap items-center justify-between gap-3"
       >
-        <ul className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2">
-          {(props.links ?? []).map((link, idx) => (
-            <li key={`${link.label}-${idx}`}>
-              <a
-                href={link.href || "#"}
-                aria-current={idx === 0 ? "page" : undefined}
-                className={
-                  idx === 0
-                    ? "bp-focus-ring inline-flex min-h-8 items-center whitespace-nowrap border-b border-[var(--bp-ink-heading)] text-[0.875rem] font-semibold text-[var(--bp-ink-heading)]"
-                    : "bp-focus-ring inline-flex min-h-8 items-center whitespace-nowrap text-[0.875rem] font-normal text-[var(--bp-ink-secondary)] transition-colors hover:text-[var(--bp-ink-heading)]"
-                }
-              >
-                {link.label}
-              </a>
-            </li>
-          ))}
-        </ul>
+        {links.length > 0 ? (
+          <ul className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2">
+            {links.map((link, idx) => (
+              <li key={`${link.label}-${idx}`}>
+                <a
+                  href={link.href || "#"}
+                  aria-current={idx === 0 ? "page" : undefined}
+                  className={
+                    idx === 0
+                      ? "bp-focus-ring inline-flex min-h-8 items-center whitespace-nowrap border-b border-[var(--bp-ink-heading)] text-[0.875rem] font-semibold text-[var(--bp-ink-heading)]"
+                      : "bp-focus-ring inline-flex min-h-8 items-center whitespace-nowrap text-[0.875rem] font-normal text-[var(--bp-ink-secondary)] transition-colors hover:text-[var(--bp-ink-heading)]"
+                  }
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : mode === "editor" ? (
+          <span className="inline-flex min-h-8 items-center rounded-lg border border-dotted border-[var(--bp-border-strong)] px-3 text-[0.8125rem] text-[var(--bp-ink-muted)]">
+            Add navigation links
+          </span>
+        ) : (
+          <span />
+        )}
 
         {showThemeToggle && (
           <ThemeModeButton isDark={isDark} onToggle={onToggleThemeMode} />
@@ -80,6 +94,11 @@ export function NavigationTopPill({
   const showThemeToggle = variantOptions.showThemeToggle !== false;
   const sticky = variantOptions.sticky !== false && mode === "public";
   const isDark = theme.mode === "dark";
+  const links = (props.links ?? []).filter((l) => l.label.trim().length > 0);
+
+  if (mode === "public" && links.length === 0 && !showThemeToggle) {
+    return null;
+  }
 
   return (
     <header
@@ -91,30 +110,38 @@ export function NavigationTopPill({
         aria-label="Primary"
         className="inline-flex max-w-full items-center gap-1 rounded-full border border-[var(--bp-border-strong)] bg-[var(--bp-surface-elevated)]/90 px-2 py-1.5 backdrop-blur-md shadow-[0_8px_24px_-12px_rgba(0,0,0,0.35)]"
       >
-        <ul className="flex min-w-0 flex-wrap items-center gap-1">
-          {(props.links ?? []).map((link, idx) => (
-            <li key={`${link.label}-${idx}`}>
-              <a
-                href={link.href || "#"}
-                aria-current={idx === 0 ? "page" : undefined}
-                className={
-                  idx === 0
-                    ? "bp-focus-ring inline-flex min-h-8 items-center whitespace-nowrap rounded-full border border-transparent bg-[var(--bp-ink-heading)] px-3.5 py-1 text-[0.8125rem] font-semibold text-[var(--bp-bg-outer)]"
-                    : "bp-focus-ring inline-flex min-h-8 items-center whitespace-nowrap rounded-full border border-transparent px-3 py-1 text-[0.8125rem] font-medium text-[var(--bp-ink-secondary)] transition-colors hover:bg-[var(--bp-surface)] hover:text-[var(--bp-ink-heading)]"
-                }
-              >
-                {link.label}
-              </a>
-            </li>
-          ))}
-        </ul>
+        {links.length > 0 ? (
+          <ul className="flex min-w-0 flex-wrap items-center gap-1">
+            {links.map((link, idx) => (
+              <li key={`${link.label}-${idx}`}>
+                <a
+                  href={link.href || "#"}
+                  aria-current={idx === 0 ? "page" : undefined}
+                  className={
+                    idx === 0
+                      ? "bp-focus-ring inline-flex min-h-8 items-center whitespace-nowrap rounded-full border border-transparent bg-[var(--bp-ink-heading)] px-3.5 py-1 text-[0.8125rem] font-semibold text-[var(--bp-bg-outer)]"
+                      : "bp-focus-ring inline-flex min-h-8 items-center whitespace-nowrap rounded-full border border-transparent px-3 py-1 text-[0.8125rem] font-medium text-[var(--bp-ink-secondary)] transition-colors hover:bg-[var(--bp-surface)] hover:text-[var(--bp-ink-heading)]"
+                  }
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : mode === "editor" ? (
+          <span className="inline-flex min-h-8 items-center px-3 text-[0.8125rem] text-[var(--bp-ink-muted)]">
+            Add navigation links
+          </span>
+        ) : null}
 
         {showThemeToggle && (
           <>
-            <span
-              aria-hidden="true"
-              className="mx-1 h-4 w-px shrink-0 bg-[var(--bp-border-strong)]"
-            />
+            {(links.length > 0 || mode === "editor") && (
+              <span
+                aria-hidden="true"
+                className="mx-1 h-4 w-px shrink-0 bg-[var(--bp-border-strong)]"
+              />
+            )}
             <ThemeModeButton isDark={isDark} onToggle={onToggleThemeMode} />
           </>
         )}
