@@ -9,17 +9,109 @@ import {
   Eye,
   EyeOff,
   GripVertical,
-  LayoutGrid,
   RotateCcw,
-  SlidersHorizontal,
   Trash2,
 } from "lucide-react";
-import {
-  V2_SECTION_ICONS,
-  type PaletteDragData,
-} from "@/components/editor/v2/studio-left-panel";
+import type { PaletteDragData } from "@/components/editor/v2/studio-left-panel";
 import { SECTION_REGISTRY } from "@/components/portfolio/registry";
-import { isEmptySlot, type PortfolioSection } from "@/types/portfolio";
+import {
+  isEmptySlot,
+  type PortfolioSection,
+  type SectionType,
+} from "@/types/portfolio";
+
+/**
+ * Serene dotted structural silhouettes per section type — directly matching
+ * the empty-template sketch: zero instructional paragraphs, zero inline buttons.
+ */
+function EmptySlotDottedSilhouette({ type }: { type: SectionType }) {
+  const dotted =
+    "border-[1.5px] border-dotted border-[var(--bp-border-strong)]";
+
+  switch (type) {
+    case "header":
+      return (
+        <div
+          aria-hidden="true"
+          className={`h-32 w-full rounded-2xl ${dotted}`}
+        />
+      );
+
+    case "hero":
+      return (
+        <div aria-hidden="true" className="space-y-4 py-1">
+          <div className={`h-12 w-12 rounded-full ${dotted}`} />
+          <div className={`h-11 w-full max-w-[440px] rounded-xl ${dotted}`} />
+          <div className={`h-16 w-full max-w-[520px] rounded-xl ${dotted}`} />
+        </div>
+      );
+
+    case "activity":
+      return (
+        <div
+          aria-hidden="true"
+          className={`h-28 w-full rounded-xl ${dotted}`}
+        />
+      );
+
+    case "projects":
+      return (
+        <div
+          aria-hidden="true"
+          className="grid grid-cols-1 gap-3.5 @[480px]:grid-cols-2"
+        >
+          <div className={`h-36 rounded-xl ${dotted}`} />
+          <div className={`h-36 rounded-xl ${dotted}`} />
+        </div>
+      );
+
+    case "skills":
+      return (
+        <div aria-hidden="true" className="flex flex-wrap gap-2.5 py-1">
+          {[88, 72, 96, 80, 68].map((w, i) => (
+            <div
+              key={i}
+              className={`h-9 rounded-lg ${dotted}`}
+              style={{ width: `${w}px` }}
+            />
+          ))}
+        </div>
+      );
+
+    case "contact":
+      return (
+        <div aria-hidden="true" className="space-y-3 py-1">
+          <div className={`h-12 w-full max-w-[380px] rounded-xl ${dotted}`} />
+          <div className="flex gap-2.5">
+            <div className={`h-9 w-28 rounded-lg ${dotted}`} />
+            <div className={`h-9 w-24 rounded-lg ${dotted}`} />
+          </div>
+        </div>
+      );
+
+    case "footer":
+      return (
+        <div
+          aria-hidden="true"
+          className={`h-10 w-full rounded-lg ${dotted}`}
+        />
+      );
+
+    case "experience":
+    case "oss":
+    case "blogs":
+    case "achievements":
+    case "education":
+    case "about":
+    default:
+      return (
+        <div aria-hidden="true" className="space-y-3 py-1">
+          <div className={`h-12 w-full rounded-xl ${dotted}`} />
+          <div className={`h-12 w-full rounded-xl ${dotted}`} />
+        </div>
+      );
+  }
+}
 
 export interface EmptySlotDropZoneProps {
   section: PortfolioSection;
@@ -27,8 +119,6 @@ export interface EmptySlotDropZoneProps {
   activePaletteDrag: PaletteDragData | null;
   isOver: boolean;
   onSelect: () => void;
-  onQuickFill: (variantId: string) => void;
-  onBrowseComponents: () => void;
 }
 
 export function EmptySlotDropZone({
@@ -37,11 +127,8 @@ export function EmptySlotDropZone({
   activePaletteDrag,
   isOver,
   onSelect,
-  onQuickFill,
-  onBrowseComponents,
 }: EmptySlotDropZoneProps) {
   const def = SECTION_REGISTRY[section.type];
-  const Icon = V2_SECTION_ICONS[section.type];
 
   const isMatchingDrag =
     activePaletteDrag !== null &&
@@ -56,71 +143,36 @@ export function EmptySlotDropZone({
         e.stopPropagation();
         onSelect();
       }}
-      className={`relative rounded-xl border-2 border-dashed px-5 py-6 text-center transition-[border-color,background-color,opacity] duration-150 ${
+      className={`relative rounded-2xl border-[1.5px] border-dotted px-5 py-5 transition-[border-color,background-color,opacity] duration-150 ${
         isMatchingDrag && isOver
-          ? "border-[var(--ed-selection)] bg-[var(--ed-selection-tint)]"
+          ? "border-[var(--bp-ink-heading)] bg-[var(--bp-surface)]/70"
           : isMatchingDrag
-            ? "border-[var(--ed-selection)]/70 bg-[var(--ed-selection-tint)]/50"
+            ? "border-[var(--bp-ink-secondary)] bg-[var(--bp-surface)]/40"
             : isSelected
-              ? "border-[var(--ed-selection)]/75 bg-[var(--bp-surface)]/75"
-              : "border-[var(--bp-border-strong)] bg-[var(--bp-surface)]/45 hover:border-[var(--bp-ink-muted)]"
-      } ${isOtherDrag ? "opacity-65" : ""}`}
+              ? "border-[var(--bp-ink-secondary)]/80 bg-[var(--bp-surface)]/25"
+              : "border-[var(--bp-border-strong)]/80 bg-transparent hover:border-[var(--bp-ink-muted)]"
+      } ${isOtherDrag ? "opacity-50" : ""}`}
     >
-      {/* Matching drop callout banner */}
-      {isMatchingDrag && (
-        <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--ed-selection)] px-2.5 py-0.5 text-[11px] font-semibold text-white">
-          <span>
-            {isOver
-              ? `Release to snap ${activePaletteDrag.label} here`
-              : `Drop ${def.shortLabel} component here`}
-          </span>
-        </p>
-      )}
-
-      <div className="mx-auto flex max-w-[440px] flex-col items-center gap-2">
+      {/* Quiet Corner Label — Zero Instructional Paragraphs or Button Spam */}
+      <div className="mb-3 flex items-center justify-between gap-2">
         <span
-          aria-hidden="true"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--bp-border-strong)] bg-[var(--bp-bg-column)] text-[var(--bp-ink-secondary)]"
+          className={`font-mono text-[10.5px] uppercase tracking-[0.06em] transition-colors ${
+            isSelected || isMatchingDrag
+              ? "font-semibold text-[var(--bp-ink-heading)]"
+              : "font-medium text-[var(--bp-ink-muted)]"
+          }`}
         >
-          <Icon className="h-4 w-4" strokeWidth={1.75} />
+          {def.shortLabel}
         </span>
 
-        <div>
-          <p className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--bp-ink-heading)]">
-            {def.label} slot
-          </p>
-          <p className="mt-0.5 text-[12px] leading-[1.45] text-[var(--bp-ink-muted)]">
-            Pick a layout below or drag a {def.shortLabel.toLowerCase()}{" "}
-            component from the Components panel.
-          </p>
-        </div>
-
-        {/* Fast One-Click Variant Quick-Picks */}
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="mt-2 flex flex-wrap items-center justify-center gap-1.5"
-        >
-          {def.variants.map((variant) => (
-            <button
-              key={variant.id}
-              type="button"
-              onClick={() => onQuickFill(variant.id)}
-              className="bp-focus-ring inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[var(--bp-border-strong)] bg-[var(--bp-bg-column)] px-3 py-1 text-[12px] font-semibold text-[var(--bp-ink-heading)] transition-colors hover:border-[var(--ed-selection)] hover:bg-[var(--ed-selection)] hover:text-white"
-            >
-              <span>{variant.label}</span>
-            </button>
-          ))}
-
-          <button
-            type="button"
-            onClick={onBrowseComponents}
-            className="bp-focus-ring inline-flex min-h-8 items-center gap-1 rounded-lg border border-transparent px-2.5 py-1 text-[11.5px] font-medium text-[var(--bp-ink-muted)] transition-colors hover:text-[var(--bp-ink-heading)]"
-          >
-            <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Browse</span>
-          </button>
-        </div>
+        {isMatchingDrag && (
+          <span className="rounded-md bg-[var(--bp-ink-heading)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--bp-bg-outer)]">
+            {isOver ? `Drop ${activePaletteDrag.label}` : "Drop here"}
+          </span>
+        )}
       </div>
+
+      <EmptySlotDottedSilhouette type={section.type} />
     </div>
   );
 }
@@ -138,7 +190,6 @@ export interface SortableCanvasSectionProps {
   onToggleVisible: () => void;
   onClearSlot: () => void;
   onRemove: () => void;
-  onInspect: () => void;
   children: React.ReactNode;
 }
 
@@ -155,7 +206,6 @@ export function SortableCanvasSection({
   onToggleVisible,
   onClearSlot,
   onRemove,
-  onInspect,
   children,
 }: SortableCanvasSectionProps) {
   const empty = isEmptySlot(section);
@@ -201,14 +251,18 @@ export function SortableCanvasSection({
       }}
       onMouseEnter={() => onHover(true)}
       onMouseLeave={() => onHover(false)}
-      className={`relative -mx-2 rounded-[12px] px-2 py-1 transition-shadow duration-150 ${
+      className={`relative rounded-2xl transition-[box-shadow,opacity] duration-150 ${
         isDragging ? "z-30 opacity-50" : ""
       } ${
-        isSelected
-          ? "ring-[1.5px] ring-[var(--ed-selection)]"
-          : isHovered
-            ? "cursor-pointer ring-1 ring-[var(--ed-selection)]/45"
-            : "cursor-pointer"
+        !empty
+          ? `-mx-2 px-2 py-1 ${
+              isSelected
+                ? "ring-1 ring-[var(--bp-ink-heading)]/55"
+                : isHovered
+                  ? "cursor-pointer ring-1 ring-[var(--bp-border-strong)]"
+                  : "cursor-pointer"
+            }`
+          : "cursor-pointer"
       }`}
     >
       {/* Top Insertion Line when dragging a component between sections */}
@@ -217,29 +271,26 @@ export function SortableCanvasSection({
           aria-hidden="true"
           className="pointer-events-none absolute -top-2 inset-x-0 z-30 flex items-center gap-1.5"
         >
-          <span className="h-2 w-2 rounded-full bg-[var(--ed-selection)]" />
-          <span className="h-0.5 flex-1 rounded-full bg-[var(--ed-selection)]" />
-          <span className="rounded bg-[var(--ed-selection)] px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-white">
+          <span className="h-2 w-2 rounded-full bg-[var(--bp-ink-heading)]" />
+          <span className="h-0.5 flex-1 rounded-full bg-[var(--bp-ink-heading)]" />
+          <span className="rounded bg-[var(--bp-ink-heading)] px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-[var(--bp-bg-outer)]">
             Insert {activePaletteDrag.label}
           </span>
         </div>
       )}
 
-      {/* Hover / Selected Section Tag */}
-      {(isSelected || isHovered) && (
-        <div className="pointer-events-none absolute -top-2.5 left-2.5 z-20 inline-flex items-center gap-1 rounded-[5px] bg-[var(--ed-selection)] px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-tight text-white shadow-xs">
-          <span>{def.label}</span>
-          {!empty && section.variant && (
-            <span className="opacity-75">· {section.variant}</span>
-          )}
+      {/* Quiet Label on Filled Section Hover/Select Only (No Double Border on Empty Slots) */}
+      {!empty && (isSelected || isHovered) && (
+        <div className="pointer-events-none absolute -top-2.5 left-2.5 z-20 inline-flex items-center gap-1 rounded bg-[var(--ed-bubble-bg)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-neutral-200 shadow-xs">
+          <span>{def.shortLabel}</span>
         </div>
       )}
 
-      {/* Compact Top-Right Action Toolbar on Selection */}
+      {/* Subtle Monochrome Action Toolbar ONLY when Selected */}
       {isSelected && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute -top-3.5 right-2.5 z-20 flex items-center gap-0.5 rounded-[7px] border border-[var(--ed-bubble-border)] bg-[var(--ed-bubble-bg)] p-0.5 text-neutral-200 shadow-lg"
+          className="absolute -top-3 right-2.5 z-20 flex items-center gap-0.5 rounded-[7px] border border-[var(--ed-bubble-border)] bg-[var(--ed-bubble-bg)] p-0.5 text-neutral-300 shadow-md"
         >
           <button
             type="button"
@@ -247,7 +298,7 @@ export function SortableCanvasSection({
             {...listeners}
             title="Drag section to reorder"
             aria-label={`Drag ${def.label} to reorder`}
-            className="inline-flex h-5.5 w-5.5 cursor-grab items-center justify-center rounded text-neutral-300 hover:bg-white/12 hover:text-white active:cursor-grabbing"
+            className="inline-flex h-5.5 w-5.5 cursor-grab items-center justify-center rounded hover:bg-white/10 hover:text-white active:cursor-grabbing"
           >
             <GripVertical className="h-3 w-3" aria-hidden="true" />
           </button>
@@ -255,9 +306,9 @@ export function SortableCanvasSection({
             type="button"
             disabled={!canMoveUp}
             onClick={() => onMove(-1)}
-            title="Move section up"
+            title="Move up"
             aria-label={`Move ${def.label} up`}
-            className="inline-flex h-5.5 w-5.5 items-center justify-center rounded text-neutral-300 hover:bg-white/12 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+            className="inline-flex h-5.5 w-5.5 items-center justify-center rounded hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
           >
             <ArrowUp className="h-3 w-3" aria-hidden="true" />
           </button>
@@ -265,9 +316,9 @@ export function SortableCanvasSection({
             type="button"
             disabled={!canMoveDown}
             onClick={() => onMove(1)}
-            title="Move section down"
+            title="Move down"
             aria-label={`Move ${def.label} down`}
-            className="inline-flex h-5.5 w-5.5 items-center justify-center rounded text-neutral-300 hover:bg-white/12 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+            className="inline-flex h-5.5 w-5.5 items-center justify-center rounded hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
           >
             <ArrowDown className="h-3 w-3" aria-hidden="true" />
           </button>
@@ -276,7 +327,7 @@ export function SortableCanvasSection({
             onClick={onToggleVisible}
             title={section.visible ? "Hide section" : "Show section"}
             aria-label={section.visible ? `Hide ${def.label}` : `Show ${def.label}`}
-            className="inline-flex h-5.5 w-5.5 items-center justify-center rounded text-neutral-300 hover:bg-white/12 hover:text-white"
+            className="inline-flex h-5.5 w-5.5 items-center justify-center rounded hover:bg-white/10 hover:text-white"
           >
             {section.visible ? (
               <EyeOff className="h-3 w-3" aria-hidden="true" />
@@ -290,7 +341,7 @@ export function SortableCanvasSection({
               onClick={onClearSlot}
               title="Reset to empty slot"
               aria-label={`Reset ${def.label} to empty slot`}
-              className="inline-flex h-5.5 w-5.5 items-center justify-center rounded text-neutral-300 hover:bg-white/12 hover:text-white"
+              className="inline-flex h-5.5 w-5.5 items-center justify-center rounded hover:bg-white/10 hover:text-white"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
             </button>
@@ -300,18 +351,9 @@ export function SortableCanvasSection({
             onClick={onRemove}
             title="Remove section"
             aria-label={`Remove ${def.label}`}
-            className="inline-flex h-5.5 w-5.5 items-center justify-center rounded text-neutral-300 hover:bg-red-500/25 hover:text-red-200"
+            className="inline-flex h-5.5 w-5.5 items-center justify-center rounded hover:bg-red-500/20 hover:text-red-200"
           >
             <Trash2 className="h-3 w-3" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={onInspect}
-            title="Inspect section"
-            aria-label={`Inspect ${def.label}`}
-            className="inline-flex h-5.5 w-5.5 items-center justify-center rounded text-neutral-300 hover:bg-white/12 hover:text-white"
-          >
-            <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
           </button>
         </div>
       )}

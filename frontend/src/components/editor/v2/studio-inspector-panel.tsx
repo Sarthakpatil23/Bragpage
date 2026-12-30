@@ -79,7 +79,7 @@ function FieldLabel({
 }
 
 const INPUT_CLS =
-  "w-full rounded-lg border border-[var(--ed-border-strong)] bg-[var(--ed-input-bg)] px-2.5 py-1.5 text-[16px] text-[var(--color-text-heading)] outline-none transition-colors placeholder:text-[var(--color-text-muted)]/60 focus:border-[var(--ed-selection)] focus:ring-2 focus:ring-[var(--ed-focus-ring)] lg:text-[12.5px]";
+  "w-full rounded-lg border border-[var(--ed-border-strong)] bg-[var(--ed-input-bg)] px-2.5 py-1.5 text-[16px] text-[var(--color-text-heading)] outline-none transition-colors placeholder:text-[var(--color-text-muted)]/60 focus:border-[var(--color-text-heading)] lg:text-[12.5px]";
 
 const TEXTAREA_CLS = `${INPUT_CLS} min-h-[72px] resize-y leading-[1.45]`;
 
@@ -109,7 +109,7 @@ function SocialLinksField({
           onClick={() =>
             onChange([
               ...socials,
-              { platform: "github", label: "GitHub", href: "https://github.com" },
+              { platform: "github", label: "GitHub", href: "" },
             ])
           }
           className="inline-flex items-center gap-1 rounded-md border border-[var(--ed-border-strong)] bg-[var(--ed-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-text-heading)] hover:bg-[var(--ed-surface-hover)]"
@@ -275,7 +275,7 @@ function ActivityContentEditor({
             type="button"
             disabled={syncing !== null}
             onClick={() => void syncGitHub()}
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[var(--ed-selection)] px-2.5 py-1.5 text-[11.5px] font-semibold text-white hover:opacity-90 disabled:opacity-50"
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[var(--color-text-heading)] px-2.5 py-1.5 text-[11.5px] font-semibold text-[var(--color-bg-page)] hover:opacity-90 disabled:opacity-50"
           >
             {syncing === "github" ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -339,7 +339,7 @@ function SectionContentEditor({
 }) {
   const def = SECTION_REGISTRY[section.type];
   const merged = {
-    ...(def.defaultSampleProps() as unknown as Record<string, unknown>),
+    ...(def.defaultEmptyProps() as unknown as Record<string, unknown>),
     ...(section.props ?? {}),
   };
 
@@ -347,6 +347,16 @@ function SectionContentEditor({
     case "navigation": {
       const p = merged as unknown as SectionPropsMap["navigation"];
       const links: NavLinkItem[] = p.links ?? [];
+      if (section.variant === "floating-dock") {
+        return (
+          <div className="space-y-3">
+            <SocialLinksField
+              socials={p.dockSocials ?? []}
+              onChange={(dockSocials) => onPatchProps({ dockSocials })}
+            />
+          </div>
+        );
+      }
       return (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
@@ -357,7 +367,7 @@ function SectionContentEditor({
               type="button"
               onClick={() =>
                 onPatchProps({
-                  links: [...links, { label: "New link", href: "#projects" }],
+                  links: [...links, { label: "", href: "" }],
                 })
               }
               className="inline-flex items-center gap-1 rounded-md border border-[var(--ed-border-strong)] bg-[var(--ed-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-text-heading)]"
@@ -400,7 +410,7 @@ function SectionContentEditor({
                 onClick={() =>
                   onPatchProps({ links: links.filter((_, i) => i !== idx) })
                 }
-                aria-label={`Remove ${link.label}`}
+                aria-label={`Remove ${link.label || "link"}`}
                 className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-error-tint)] hover:text-[var(--color-error-text)]"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -444,7 +454,7 @@ function SectionContentEditor({
                   onClick={() => onPatchProps({ height: opt.id })}
                   className={`rounded-lg border px-2 py-1.5 text-[11.5px] font-semibold transition-colors ${
                     (p.height ?? "md") === opt.id
-                      ? "border-[var(--ed-selection)] bg-[var(--ed-selection-tint)] text-[var(--color-text-heading)]"
+                      ? "border-[var(--color-text-heading)] bg-[var(--color-text-heading)] text-[var(--color-bg-page)]"
                       : "border-[var(--ed-border)] bg-[var(--ed-surface)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-heading)]"
                   }`}
                 >
@@ -645,7 +655,7 @@ function SectionContentEditor({
                 type="button"
                 onClick={() =>
                   onPatchProps({
-                    facts: [...facts, { label: "Focus", value: "Full-stack" }],
+                    facts: [...facts, { label: "", value: "" }],
                   })
                 }
                 className="inline-flex items-center gap-1 rounded-md border border-[var(--ed-border-strong)] bg-[var(--ed-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-text-heading)]"
@@ -722,10 +732,10 @@ function SectionContentEditor({
                     ...items,
                     {
                       id: newItemId("exp"),
-                      company: "New Company",
-                      role: "Software Engineer",
-                      period: "2026 – Present",
-                      bullets: ["Shipped core product features."],
+                      company: "",
+                      role: "",
+                      period: "",
+                      bullets: [],
                     },
                   ],
                 })
@@ -841,10 +851,10 @@ function SectionContentEditor({
                     ...items,
                     {
                       id: newItemId("proj"),
-                      title: "New Project",
-                      description: "Short summary of what you built.",
-                      year: "2026",
-                      stack: ["TypeScript", "Next.js"],
+                      title: "",
+                      description: "",
+                      year: "",
+                      stack: [],
                     },
                   ],
                 })
@@ -989,12 +999,12 @@ function SectionContentEditor({
                     ...items,
                     {
                       id: newItemId("oss"),
-                      repo: "org/repo",
-                      prNumber: "#123",
-                      title: "Fix edge case in parser",
+                      repo: "",
+                      prNumber: "",
+                      title: "",
                       status: "merged",
-                      href: "https://github.com",
-                      language: "TypeScript",
+                      href: "",
+                      language: "",
                     },
                   ],
                 })
@@ -1163,10 +1173,10 @@ function SectionContentEditor({
                     ...items,
                     {
                       id: newItemId("blog"),
-                      title: "New Engineering Note",
-                      description: "Brief summary of the post.",
-                      readTime: "4 min read",
-                      href: "https://example.com",
+                      title: "",
+                      description: "",
+                      readTime: "",
+                      href: "",
                     },
                   ],
                 })
@@ -1264,9 +1274,9 @@ function SectionContentEditor({
                     ...items,
                     {
                       id: newItemId("ach"),
-                      award: "Winner",
-                      title: "Hackathon Track Award",
-                      year: "2026",
+                      award: "",
+                      title: "",
+                      year: "",
                     },
                   ],
                 })
@@ -1363,9 +1373,9 @@ function SectionContentEditor({
                     ...items,
                     {
                       id: newItemId("edu"),
-                      institution: "University Name",
-                      degree: "B.S. in Computer Science",
-                      period: "2022 – 2026",
+                      institution: "",
+                      degree: "",
+                      period: "",
                     },
                   ],
                 })
@@ -1546,7 +1556,6 @@ function SectionContentEditor({
 export interface StudioInspectorPanelProps {
   document: PortfolioDocument;
   selectedSection: PortfolioSection | null;
-  onFillSlot: (sectionId: string, variantId: string) => void;
   onSwapVariant: (sectionId: string, variantId: string) => void;
   onClearSlot: (sectionId: string) => void;
   onToggleVisible: (sectionId: string) => void;
@@ -1564,7 +1573,6 @@ export interface StudioInspectorPanelProps {
 export function StudioInspectorPanel({
   document,
   selectedSection,
-  onFillSlot,
   onSwapVariant,
   onClearSlot,
   onToggleVisible,
@@ -1589,12 +1597,12 @@ export function StudioInspectorPanel({
         <div className="flex min-w-0 items-center gap-1.5">
           {selectedSection ? (
             <SlidersHorizontal
-              className="h-3.5 w-3.5 shrink-0 text-[var(--ed-selection)]"
+              className="h-3.5 w-3.5 shrink-0 text-[var(--color-text-muted)]"
               aria-hidden="true"
             />
           ) : (
             <Sparkles
-              className="h-3.5 w-3.5 shrink-0 text-[var(--ed-selection)]"
+              className="h-3.5 w-3.5 shrink-0 text-[var(--color-text-muted)]"
               aria-hidden="true"
             />
           )}
@@ -1633,7 +1641,7 @@ export function StudioInspectorPanel({
                     onClick={() => onUpdateLayout({ columnWidth: opt.id })}
                     className={`rounded-lg border px-2 py-1.5 text-[11.5px] font-semibold transition-colors ${
                       layout.columnWidth === opt.id
-                        ? "border-[var(--ed-selection)] bg-[var(--ed-selection-tint)] text-[var(--color-text-heading)]"
+                        ? "border-[var(--color-text-heading)] bg-[var(--color-text-heading)] text-[var(--color-bg-page)]"
                         : "border-[var(--ed-border)] bg-[var(--ed-surface)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-heading)]"
                     }`}
                   >
@@ -1656,7 +1664,7 @@ export function StudioInspectorPanel({
                     onClick={() => onUpdateLayout({ frameStyle: opt.id })}
                     className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-start transition-colors ${
                       layout.frameStyle === opt.id
-                        ? "border-[var(--ed-selection)] bg-[var(--ed-selection-tint)]"
+                        ? "border-[var(--color-text-heading)]/75 bg-[var(--ed-surface-hover)]"
                         : "border-[var(--ed-border)] bg-[var(--ed-surface)] hover:border-[var(--ed-border-strong)]"
                     }`}
                   >
@@ -1670,7 +1678,7 @@ export function StudioInspectorPanel({
                     </span>
                     {layout.frameStyle === opt.id && (
                       <Check
-                        className="h-3.5 w-3.5 shrink-0 text-[var(--ed-selection)]"
+                        className="h-3.5 w-3.5 shrink-0 text-[var(--color-text-heading)]"
                         aria-hidden="true"
                       />
                     )}
@@ -1692,7 +1700,7 @@ export function StudioInspectorPanel({
                     onClick={() => onUpdateLayout({ dividerStyle: opt.id })}
                     className={`rounded-lg border px-2 py-1.5 text-[11.5px] font-semibold transition-colors ${
                       layout.dividerStyle === opt.id
-                        ? "border-[var(--ed-selection)] bg-[var(--ed-selection-tint)] text-[var(--color-text-heading)]"
+                        ? "border-[var(--color-text-heading)] bg-[var(--color-text-heading)] text-[var(--color-bg-page)]"
                         : "border-[var(--ed-border)] bg-[var(--ed-surface)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-heading)]"
                     }`}
                   >
@@ -1715,7 +1723,7 @@ export function StudioInspectorPanel({
                     onClick={() => onUpdateLayout({ backdropStyle: opt.id })}
                     className={`rounded-lg border px-2.5 py-2 text-start transition-colors ${
                       layout.backdropStyle === opt.id
-                        ? "border-[var(--ed-selection)] bg-[var(--ed-selection-tint)] text-[var(--color-text-heading)]"
+                        ? "border-[var(--color-text-heading)]/75 bg-[var(--ed-surface-hover)] text-[var(--color-text-heading)]"
                         : "border-[var(--ed-border)] bg-[var(--ed-surface)] text-[var(--color-text-secondary)] hover:border-[var(--ed-border-strong)]"
                     }`}
                   >
@@ -1744,7 +1752,7 @@ export function StudioInspectorPanel({
                   onClick={() => onUpdateTheme({ mode: "dark" })}
                   className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[12px] font-semibold ${
                     document.theme.mode === "dark"
-                      ? "border-[var(--ed-selection)] bg-[var(--ed-selection-tint)] text-[var(--color-text-heading)]"
+                      ? "border-[var(--color-text-heading)] bg-[var(--color-text-heading)] text-[var(--color-bg-page)]"
                       : "border-[var(--ed-border)] bg-[var(--ed-surface)] text-[var(--color-text-secondary)]"
                   }`}
                 >
@@ -1757,7 +1765,7 @@ export function StudioInspectorPanel({
                   onClick={() => onUpdateTheme({ mode: "light" })}
                   className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[12px] font-semibold ${
                     document.theme.mode === "light"
-                      ? "border-[var(--ed-selection)] bg-[var(--ed-selection-tint)] text-[var(--color-text-heading)]"
+                      ? "border-[var(--color-text-heading)] bg-[var(--color-text-heading)] text-[var(--color-bg-page)]"
                       : "border-[var(--ed-border)] bg-[var(--ed-surface)] text-[var(--color-text-secondary)]"
                   }`}
                 >
@@ -1797,7 +1805,7 @@ export function StudioInspectorPanel({
                     onClick={() => onUpdateTheme({ fontFamily: font.id })}
                     className={`rounded-lg border px-2 py-1.5 text-[11px] font-semibold ${
                       document.theme.fontFamily === font.id
-                        ? "border-[var(--ed-selection)] bg-[var(--ed-selection-tint)] text-[var(--color-text-heading)]"
+                        ? "border-[var(--color-text-heading)] bg-[var(--color-text-heading)] text-[var(--color-bg-page)]"
                         : "border-[var(--ed-border)] bg-[var(--ed-surface)] text-[var(--color-text-secondary)]"
                     }`}
                   >
@@ -1822,73 +1830,40 @@ export function StudioInspectorPanel({
           </>
         )}
 
-        {/* STATE B: Empty Slot Selected -> Click-to-Fill Variant Gallery */}
+        {/* STATE B: Empty Slot Selected — Calm Pointer (No Duplicate Variant List) */}
         {selectedSection && def && empty && (
           <div className="space-y-4">
-            <div className="rounded-lg border border-dashed border-[var(--ed-border-strong)] bg-[var(--ed-surface)]/70 p-3">
-              <p className="text-[12.5px] font-semibold text-[var(--color-text-heading)]">
-                Empty {def.label} slot
+            <div className="space-y-1.5 rounded-lg border border-dashed border-[var(--ed-border-strong)] p-3">
+              <p className="text-[12.5px] font-medium text-[var(--color-text-heading)]">
+                Empty {def.shortLabel} slot
               </p>
-              <p className="mt-0.5 text-[11.5px] leading-[1.45] text-[var(--color-text-muted)]">
-                Choose a layout variant below to snap into this slot. Sample
-                content loads automatically so you can edit right away.
+              <p className="text-[12px] leading-[1.45] text-[var(--color-text-muted)]">
+                Drag or click a {def.shortLabel.toLowerCase()} layout from the
+                Components panel on the left, then fill in your own details
+                here.
               </p>
             </div>
 
-            <div className="space-y-2">
-              <h3 className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[var(--color-text-muted)]">
-                Available variants ({def.variants.length})
-              </h3>
-              {def.variants.map((variant) => (
-                <button
-                  key={variant.id}
-                  type="button"
-                  onClick={() => onFillSlot(selectedSection.id, variant.id)}
-                  className="flex w-full items-start justify-between gap-2 rounded-xl border border-[var(--ed-border)] bg-[var(--ed-surface)] p-3 text-start transition-colors hover:border-[var(--ed-selection)] hover:bg-[var(--ed-selection-tint)]/45"
-                >
-                  <span className="min-w-0">
-                    <span className="block text-[12.5px] font-semibold text-[var(--color-text-heading)]">
-                      {variant.label}
-                    </span>
-                    <span className="mt-0.5 block text-[11.5px] leading-[1.4] text-[var(--color-text-muted)]">
-                      {variant.description}
-                    </span>
-                  </span>
-                  <span className="shrink-0 rounded-md bg-[var(--ed-selection)] px-2 py-0.5 text-[11px] font-semibold text-white">
-                    Fill
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            <div className="border-t border-[var(--ed-border)] pt-3">
-              <button
-                type="button"
-                onClick={() => onRemoveSection(selectedSection.id)}
-                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--color-error-border)]/35 bg-[var(--color-error-tint)] px-3 py-1.5 text-[12px] font-semibold text-[var(--color-error-text)]"
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Remove empty slot</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => onRemoveSection(selectedSection.id)}
+              className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--ed-border-strong)] bg-[var(--ed-surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--color-text-secondary)] hover:border-[var(--color-error-border)]/40 hover:bg-[var(--color-error-tint)] hover:text-[var(--color-error-text)]"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Remove slot</span>
+            </button>
           </div>
         )}
 
-        {/* STATE C: Filled Section Selected -> Lossless Swap + Content Editor */}
+        {/* STATE C: Filled Section Selected -> Compact Swapper + Content Editor */}
         {selectedSection && def && !empty && (
           <div className="space-y-4">
-            {/* Lossless Variant Swapper */}
             <section className="space-y-2">
-              <div className="flex items-center justify-between">
-                <h3 className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[var(--color-text-muted)]">
-                  Layout variant
-                </h3>
-                <span className="font-mono text-[10px] text-[var(--color-text-muted)]">
-                  Data preserved
-                </span>
-              </div>
+              <h3 className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[var(--color-text-muted)]">
+                Layout
+              </h3>
 
-              <div className="space-y-1.5">
+              <div className="flex flex-wrap gap-1.5">
                 {def.variants.map((variant) => {
                   const active = selectedSection.variant === variant.id;
                   return (
@@ -1899,26 +1874,13 @@ export function StudioInspectorPanel({
                       onClick={() =>
                         onSwapVariant(selectedSection.id, variant.id)
                       }
-                      className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-start transition-colors ${
+                      className={`rounded-md border px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
                         active
-                          ? "border-[var(--ed-selection)] bg-[var(--ed-selection-tint)]"
-                          : "border-[var(--ed-border)] bg-[var(--ed-surface)] hover:border-[var(--ed-border-strong)]"
+                          ? "border-[var(--color-text-heading)] bg-[var(--color-text-heading)] text-[var(--color-bg-page)]"
+                          : "border-[var(--ed-border)] bg-[var(--ed-surface)] text-[var(--color-text-secondary)] hover:border-[var(--ed-border-strong)] hover:text-[var(--color-text-heading)]"
                       }`}
                     >
-                      <span className="min-w-0">
-                        <span className="block truncate text-[12px] font-semibold text-[var(--color-text-heading)]">
-                          {variant.label}
-                        </span>
-                        <span className="block truncate text-[10.5px] text-[var(--color-text-muted)]">
-                          {variant.description}
-                        </span>
-                      </span>
-                      {active && (
-                        <Check
-                          className="h-3.5 w-3.5 shrink-0 text-[var(--ed-selection)]"
-                          aria-hidden="true"
-                        />
-                      )}
+                      {variant.label}
                     </button>
                   );
                 })}

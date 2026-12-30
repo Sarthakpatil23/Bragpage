@@ -31,7 +31,6 @@ import {
   Trash2,
   User,
   UserCircle2,
-  Wand2,
   X,
 } from "lucide-react";
 import {
@@ -119,8 +118,8 @@ function SortableV2LayerRow({
         isDragging ? "z-30 opacity-60 shadow-md" : ""
       } ${
         isSelected
-          ? "bg-[var(--ed-selection-tint)] text-[var(--color-text-heading)]"
-          : "text-[var(--color-text-secondary)] hover:bg-[var(--ed-surface-hover)] hover:text-[var(--color-text-heading)]"
+          ? "bg-[var(--ed-surface-hover)] text-[var(--color-text-heading)]"
+          : "text-[var(--color-text-secondary)] hover:bg-[var(--ed-surface-hover)]/70 hover:text-[var(--color-text-heading)]"
       }`}
     >
       <button
@@ -136,12 +135,12 @@ function SortableV2LayerRow({
       <button
         type="button"
         onClick={onSelect}
-        className="flex min-w-0 flex-1 items-center gap-2 text-start focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ed-selection)]"
+        className="flex min-w-0 flex-1 items-center gap-2 text-start focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-text-heading)]"
       >
         <Icon
           className={`h-3.5 w-3.5 shrink-0 ${
             isSelected
-              ? "text-[var(--ed-selection)]"
+              ? "text-[var(--color-text-heading)]"
               : "text-[var(--color-text-muted)]"
           }`}
           strokeWidth={1.75}
@@ -197,7 +196,6 @@ function SortableV2LayerRow({
 
 function DraggablePaletteVariantCard({
   variant,
-  isSuggested,
   onClickApply,
 }: {
   variant: {
@@ -207,7 +205,6 @@ function DraggablePaletteVariantCard({
     description: string;
     density: VariantDensity;
   };
-  isSuggested: boolean;
   onClickApply: () => void;
 }) {
   const dragData: PaletteDragData = {
@@ -227,41 +224,33 @@ function DraggablePaletteVariantCard({
       ref={setNodeRef}
       {...listeners}
       {...attributes}
-      className={`group flex cursor-grab items-start justify-between gap-2 rounded-[10px] border bg-[var(--ed-surface)] p-2.5 transition-[border-color,opacity,background-color] active:cursor-grabbing ${
+      className={`group flex cursor-grab items-center justify-between gap-2 rounded-[9px] border bg-[var(--ed-surface)] px-2.5 py-2 transition-[border-color,opacity,background-color] active:cursor-grabbing ${
         isDragging
-          ? "border-[var(--ed-selection)] opacity-45"
-          : isSuggested
-            ? "border-[var(--ed-selection)]/45 hover:border-[var(--ed-selection)]"
-            : "border-[var(--ed-border)] hover:border-[var(--ed-border-strong)]"
+          ? "border-[var(--color-text-heading)] opacity-45"
+          : "border-[var(--ed-border)] hover:border-[var(--ed-border-strong)]"
       }`}
     >
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <span className="truncate text-[12px] font-semibold text-[var(--color-text-heading)]">
-            {variant.label}
-          </span>
-          <span className="shrink-0 rounded bg-[var(--ed-panel-bg)] px-1 py-0.5 font-mono text-[9.5px] uppercase text-[var(--color-text-muted)]">
-            {variant.density}
-          </span>
-        </div>
-        <p className="mt-0.5 text-[11px] leading-[1.4] text-[var(--color-text-muted)]">
+        <span className="block truncate text-[12px] font-medium text-[var(--color-text-heading)]">
+          {variant.label}
+        </span>
+        <p className="mt-0.5 truncate text-[11px] text-[var(--color-text-muted)]">
           {variant.description}
         </p>
       </div>
 
-      {/* Single-pointer click alternative for WCAG 2.5.7 + speed */}
+      {/* Single-pointer click alternative (WCAG 2.5.7) */}
       <button
         type="button"
         onClick={(e) => {
           e.stopPropagation();
           onClickApply();
         }}
-        aria-label={`Add ${variant.label} to canvas`}
-        title="Click to apply or insert"
-        className="mt-0.5 inline-flex h-6 shrink-0 items-center gap-0.5 rounded-md border border-[var(--ed-border-strong)] bg-[var(--ed-panel-bg)] px-1.5 text-[10.5px] font-semibold text-[var(--color-text-heading)] transition-colors hover:border-[var(--ed-selection)] hover:bg-[var(--ed-selection)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ed-selection)]"
+        aria-label={`Place ${variant.label}`}
+        title="Click to place"
+        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--ed-border-strong)] bg-[var(--ed-panel-bg)] text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-text-heading)] hover:bg-[var(--color-text-heading)] hover:text-[var(--color-bg-page)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-text-heading)]"
       >
-        <Plus className="h-3 w-3" aria-hidden="true" />
-        <span>Use</span>
+        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
     </div>
   );
@@ -277,7 +266,6 @@ export interface StudioLeftPanelProps {
   onRemoveSection: (sectionId: string) => void;
   onAddEmptySection: (type: SectionType) => void;
   onApplyVariantClick: (type: SectionType, variantId: string) => void;
-  onAutoFillEmptySlots: () => void;
   onCloseMobile?: () => void;
 }
 
@@ -291,7 +279,6 @@ export function StudioLeftPanel({
   onRemoveSection,
   onAddEmptySection,
   onApplyVariantClick,
-  onAutoFillEmptySlots,
   onCloseMobile,
 }: StudioLeftPanelProps) {
   const [showAddPicker, setShowAddPicker] = useState(false);
@@ -304,11 +291,6 @@ export function StudioLeftPanel({
     [sections, selectedSectionId]
   );
 
-  const emptySlotCount = useMemo(
-    () => sections.filter(isEmptySlot).length,
-    [sections]
-  );
-
   const existingTypes = useMemo(
     () => new Set(sections.map((s) => s.type)),
     [sections]
@@ -317,11 +299,22 @@ export function StudioLeftPanel({
   const allSectionDefs = useMemo(() => listSectionDefinitions(), []);
 
   const visibleComponentDefs = useMemo(() => {
-    if (filterToSelected && selectedSection) {
-      return [SECTION_REGISTRY[selectedSection.type]];
+    if (filterToSelected) {
+      if (selectedSection) {
+        return [SECTION_REGISTRY[selectedSection.type]];
+      }
+      // When nothing is selected, show components for sections on this page first
+      const seen = new Set<SectionType>();
+      const pageDefs = [];
+      for (const s of sections) {
+        if (seen.has(s.type)) continue;
+        seen.add(s.type);
+        pageDefs.push(SECTION_REGISTRY[s.type]);
+      }
+      if (pageDefs.length > 0) return pageDefs;
     }
     return allSectionDefs;
-  }, [filterToSelected, selectedSection, allSectionDefs]);
+  }, [filterToSelected, selectedSection, sections, allSectionDefs]);
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
@@ -353,9 +346,9 @@ export function StudioLeftPanel({
             aria-selected={activeTab === "layers"}
             tabIndex={activeTab === "layers" ? 0 : -1}
             onClick={() => onChangeTab("layers")}
-            className={`relative inline-flex items-center gap-1.5 px-2.5 pb-2.5 pt-1 text-[12px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ed-selection)] ${
+            className={`relative inline-flex items-center gap-1.5 px-2.5 pb-2.5 pt-1 text-[12px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-text-heading)] ${
               activeTab === "layers"
-                ? "text-[var(--color-text-heading)] after:absolute after:inset-x-0 after:bottom-0 after:border-b-2 after:border-[var(--ed-selection)] after:content-['']"
+                ? "text-[var(--color-text-heading)] after:absolute after:inset-x-0 after:bottom-0 after:border-b-2 after:border-[var(--color-text-heading)] after:content-['']"
                 : "text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)]"
             }`}
           >
@@ -374,9 +367,9 @@ export function StudioLeftPanel({
             aria-selected={activeTab === "components"}
             tabIndex={activeTab === "components" ? 0 : -1}
             onClick={() => onChangeTab("components")}
-            className={`relative inline-flex items-center gap-1.5 px-2.5 pb-2.5 pt-1 text-[12px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ed-selection)] ${
+            className={`relative inline-flex items-center gap-1.5 px-2.5 pb-2.5 pt-1 text-[12px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-text-heading)] ${
               activeTab === "components"
-                ? "text-[var(--color-text-heading)] after:absolute after:inset-x-0 after:bottom-0 after:border-b-2 after:border-[var(--ed-selection)] after:content-['']"
+                ? "text-[var(--color-text-heading)] after:absolute after:inset-x-0 after:bottom-0 after:border-b-2 after:border-[var(--color-text-heading)] after:content-['']"
                 : "text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)]"
             }`}
           >
@@ -411,12 +404,12 @@ export function StudioLeftPanel({
             onClick={() => onSelectSection(null)}
             className={`mb-1.5 flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-[12px] font-semibold transition-colors ${
               selectedSectionId === null
-                ? "border-[var(--ed-selection)]/40 bg-[var(--ed-selection-tint)] text-[var(--color-text-heading)]"
+                ? "border-[var(--ed-border-strong)] bg-[var(--ed-surface-hover)] text-[var(--color-text-heading)]"
                 : "border-[var(--ed-border)] bg-[var(--ed-surface)]/70 text-[var(--color-text-secondary)] hover:text-[var(--color-text-heading)]"
             }`}
           >
             <span className="flex items-center gap-2">
-              <Sparkles className="h-3.5 w-3.5 text-[var(--ed-selection)]" aria-hidden="true" />
+              <Sparkles className="h-3.5 w-3.5 text-[var(--color-text-muted)]" aria-hidden="true" />
               <span>Page shell & theme</span>
             </span>
           </button>
@@ -445,22 +438,8 @@ export function StudioLeftPanel({
           )}
         </div>
 
-        {/* Bottom Layer Actions: Auto-fill empty slots + Add Section */}
+        {/* Bottom Layer Actions: Add Section */}
         <div className="space-y-2 border-t border-[var(--ed-border)] p-2.5">
-          {emptySlotCount > 0 && (
-            <button
-              type="button"
-              onClick={onAutoFillEmptySlots}
-              className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--ed-selection)]/35 bg-[var(--ed-selection-tint)] px-2.5 py-1.5 text-[12px] font-semibold text-[var(--color-cta-tint-text)] transition-colors hover:bg-[var(--ed-selection)] hover:text-white"
-            >
-              <Wand2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>
-                Auto-fill {emptySlotCount}{" "}
-                {emptySlotCount === 1 ? "empty slot" : "empty slots"}
-              </span>
-            </button>
-          )}
-
           <button
             type="button"
             onClick={() => setShowAddPicker((prev) => !prev)}
@@ -511,58 +490,44 @@ export function StudioLeftPanel({
         hidden={activeTab !== "components"}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <div className="border-b border-[var(--ed-border)] px-2.5 py-2">
-          <p className="text-[11px] leading-[1.4] text-[var(--color-text-muted)]">
-            Drag onto a matching slot or between sections, or select{" "}
-            <strong className="font-semibold text-[var(--color-text-heading)]">
-              Use
-            </strong>
-            .
-          </p>
-
-          {selectedSection && (
-            <div className="mt-2 flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setFilterToSelected(true)}
-                aria-pressed={filterToSelected}
-                className={`rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
-                  filterToSelected
-                    ? "bg-[var(--ed-selection)] text-white"
-                    : "bg-[var(--ed-surface)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-heading)]"
-                }`}
-              >
-                {SECTION_REGISTRY[selectedSection.type].shortLabel}
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterToSelected(false)}
-                aria-pressed={!filterToSelected}
-                className={`rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
-                  !filterToSelected
-                    ? "bg-[var(--ed-selection)] text-white"
-                    : "bg-[var(--ed-surface)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-heading)]"
-                }`}
-              >
-                All sections
-              </button>
-            </div>
-          )}
+        <div className="flex items-center gap-1 border-b border-[var(--ed-border)] px-2.5 py-2">
+          <button
+            type="button"
+            onClick={() => setFilterToSelected(true)}
+            aria-pressed={filterToSelected}
+            className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+              filterToSelected
+                ? "bg-[var(--color-text-heading)] text-[var(--color-bg-page)]"
+                : "text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)]"
+            }`}
+          >
+            {selectedSection
+              ? SECTION_REGISTRY[selectedSection.type].shortLabel
+              : "This page"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilterToSelected(false)}
+            aria-pressed={!filterToSelected}
+            className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+              !filterToSelected
+                ? "bg-[var(--color-text-heading)] text-[var(--color-bg-page)]"
+                : "text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)]"
+            }`}
+          >
+            All
+          </button>
         </div>
 
         <div className="bp-scroll flex-1 space-y-4 overflow-y-auto overscroll-contain p-2.5">
           {visibleComponentDefs.map((def) => {
             const Icon = V2_SECTION_ICONS[def.type];
-            const matchesSelected = selectedSection?.type === def.type;
             return (
               <div key={def.type} className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2 px-0.5">
                   <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--color-text-muted)]">
                     <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
                     <span>{def.label}</span>
-                  </span>
-                  <span className="font-mono text-[10px] tabular-nums text-[var(--color-text-muted)]">
-                    {def.variants.length}
                   </span>
                 </div>
 
@@ -571,7 +536,6 @@ export function StudioLeftPanel({
                     <DraggablePaletteVariantCard
                       key={`${def.type}-${variant.id}`}
                       variant={variant}
-                      isSuggested={matchesSelected}
                       onClickApply={() =>
                         onApplyVariantClick(def.type, variant.id)
                       }

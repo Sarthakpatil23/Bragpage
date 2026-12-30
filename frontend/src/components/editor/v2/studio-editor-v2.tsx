@@ -50,13 +50,11 @@ import {
   getVariantDefinition,
 } from "@/components/portfolio/registry";
 import { PortfolioRenderer } from "@/components/renderer/portfolio-renderer";
-import { generateArchitectures } from "@/lib/architecture-generator";
 import type { AuthUser } from "@/lib/auth";
 import { updatePortfolio, type PortfolioDetail } from "@/lib/portfolios";
 import { useEditorStore } from "@/store/editor-store";
 import {
   isEmptySlot,
-  normalizePortfolioLayout,
   type PortfolioDocument,
   type SectionType,
 } from "@/types/portfolio";
@@ -100,7 +98,7 @@ function CanvasRootDropArea({
       ref={setNodeRef}
       className={`min-h-[560px] w-full transition-shadow ${
         isOver && hasActivePaletteDrag
-          ? "ring-2 ring-[var(--ed-selection)]"
+          ? "ring-1 ring-[var(--color-text-heading)]"
           : ""
       }`}
     >
@@ -177,13 +175,12 @@ export function StudioEditorV2({
     titleRef.current = title;
   }, [title]);
 
-  // Hydrate Zustand store once for this portfolio
+  // Hydrate Zustand store once for this portfolio (start calm with nothing pre-selected)
   useEffect(() => {
     hydratedRef.current = false;
     setDocument(initialDocument);
     useEditorStore.temporal.getState().clear();
-    const firstEmpty = initialDocument.sections.find(isEmptySlot);
-    selectSection(firstEmpty?.id ?? initialDocument.sections[0]?.id ?? null);
+    selectSection(null);
     // Enable auto-save on subsequent edits
     const raf = requestAnimationFrame(() => {
       hydratedRef.current = true;
@@ -326,7 +323,7 @@ export function StudioEditorV2({
       fillSlot(
         sectionId,
         variantId,
-        def.defaultSampleProps() as unknown as Record<string, unknown>,
+        def.defaultEmptyProps() as unknown as Record<string, unknown>,
         variantDef?.defaultVariantOptions
       );
     },
@@ -382,45 +379,6 @@ export function StudioEditorV2({
       addSection,
     ]
   );
-
-  const handleAutoFillEmptySlots = useCallback(() => {
-    const layout = normalizePortfolioLayout(doc.layout);
-    const blueprints = generateArchitectures({
-      selectedSections: sortedSections
-        .map((s) => s.type)
-        .filter((t) => t !== "navigation"),
-    });
-    const matchedBlueprint =
-      blueprints.find((b) => b.id === layout.architectureId) ?? blueprints[0];
-
-    const filledSections = sortedSections.map((section) => {
-      if (!isEmptySlot(section)) return section;
-      const def = SECTION_REGISTRY[section.type];
-      const preferredVariant =
-        matchedBlueprint?.recommendedVariants[section.type] ??
-        def.variants[0]?.id ??
-        null;
-      if (!preferredVariant) return section;
-      const variantDef = getVariantDefinition(section.type, preferredVariant);
-      return {
-        ...section,
-        variant: preferredVariant,
-        props:
-          section.props && Object.keys(section.props).length > 0
-            ? section.props
-            : (def.defaultSampleProps() as unknown as Record<string, unknown>),
-        variantOptions: {
-          ...(variantDef?.defaultVariantOptions ?? {}),
-          ...(section.variantOptions ?? {}),
-        },
-      };
-    });
-
-    setDocument({
-      ...doc,
-      sections: filledSections,
-    });
-  }, [doc, sortedSections, setDocument]);
 
   const handleDragStart = useCallback(
     (event: DragStartEvent) => {
@@ -598,7 +556,6 @@ export function StudioEditorV2({
                   addSection(createEmptySlot(type, sortedSections.length))
                 }
                 onApplyVariantClick={handleApplyVariantClick}
-                onAutoFillEmptySlots={handleAutoFillEmptySlots}
               />
             </div>
           )}
@@ -612,13 +569,13 @@ export function StudioEditorV2({
                 "radial-gradient(circle, var(--ed-canvas-dot) 1px, transparent 1px)",
               backgroundSize: "18px 18px",
             }}
-            className="bp-scroll relative flex-1 overflow-auto p-6 pb-20"
+            className="bp-scroll relative flex-1 overflow-y-auto overflow-x-hidden p-5 pb-20 sm:p-6 sm:pb-20"
           >
-            {/* Viewport Frame Container */}
+            {/* Responsive Viewport Frame (Never causes horizontal scrollbar on desktop) */}
             <div
-              className="mx-auto transition-[width] duration-200 ease-[var(--ease-out-ui)]"
+              className="mx-auto w-full transition-[max-width] duration-200 ease-[var(--ease-out-ui)]"
               style={{
-                width: `${canvasWidth}px`,
+                maxWidth: `${canvasWidth}px`,
                 transform: zoom === 100 ? undefined : `scale(${zoom / 100})`,
                 transformOrigin: "top center",
               }}
@@ -693,7 +650,6 @@ export function StudioEditorV2({
                                 }
                                 onClearSlot={() => clearSlot(section.id)}
                                 onRemove={() => removeSection(section.id)}
-                                onInspect={() => setRightOpen(true)}
                               >
                                 <div
                                   className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 ${
@@ -763,18 +719,9 @@ export function StudioEditorV2({
                             isSelected={section.id === selectedSectionId}
                             activePaletteDrag={activePaletteDrag}
                             isOver={overTargetId === section.id}
-                            onSelect={() => selectSection(section.id)}
-                            onQuickFill={(variantId) =>
-                              handleFillSlotWithDefaults(
-                                section.id,
-                                section.type,
-                                variantId
-                              )
-                            }
-                            onBrowseComponents={() => {
+                            onSelect={() => {
                               selectSection(section.id);
                               setLeftTab("components");
-                              setLeftOpen(true);
                             }}
                           />
                         )}
@@ -798,17 +745,6 @@ export function StudioEditorV2({
                             }
                             onClearSlot={() => clearSlot(section.id)}
                             onRemove={() => removeSection(section.id)}
-                            onInspect={() => {
-                              selectSection(section.id);
-                              if (
-                                typeof window !== "undefined" &&
-                                window.innerWidth < 1024
-                              ) {
-                                setMobileDrawer("right");
-                              } else {
-                                setRightOpen(true);
-                              }
-                            }}
                           >
                             {content}
                           </SortableCanvasSection>
@@ -820,69 +756,71 @@ export function StudioEditorV2({
               </div>
             </div>
 
-            {/* Bottom Floating Zoom Pill */}
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="fixed bottom-4 left-1/2 z-30 inline-flex -translate-x-1/2 items-center gap-1 rounded-full border border-[var(--ed-border-strong)] bg-[var(--ed-bar-bg)]/95 px-2 py-1 text-[11.5px] font-medium shadow-lg backdrop-blur-md"
-            >
-              <button
-                type="button"
-                aria-label="Zoom out"
-                onClick={() => {
-                  const idx = ZOOM_STEPS.indexOf(
-                    zoom as (typeof ZOOM_STEPS)[number]
-                  );
-                  if (idx > 0) setZoom(ZOOM_STEPS[idx - 1]);
-                }}
-                disabled={zoom <= ZOOM_STEPS[0]}
-                className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-hover-ghost)] disabled:opacity-35"
+            {/* Bottom Floating Zoom Pill (sticky inside canvas so it stays centered & never overlaps content) */}
+            <div className="pointer-events-none sticky bottom-4 z-30 mt-6 flex justify-center">
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="pointer-events-auto inline-flex items-center gap-1 rounded-full border border-[var(--ed-border-strong)] bg-[var(--ed-bar-bg)]/95 px-2 py-1 text-[11.5px] font-medium shadow-lg backdrop-blur-md"
               >
-                <Minus className="h-3 w-3" aria-hidden="true" />
-              </button>
-              <span className="w-10 text-center font-mono tabular-nums text-[var(--color-text-heading)]">
-                {zoom}%
-              </span>
-              <button
-                type="button"
-                aria-label="Zoom in"
-                onClick={() => {
-                  const idx = ZOOM_STEPS.indexOf(
-                    zoom as (typeof ZOOM_STEPS)[number]
-                  );
-                  if (idx >= 0 && idx < ZOOM_STEPS.length - 1) {
-                    setZoom(ZOOM_STEPS[idx + 1]);
-                  }
-                }}
-                disabled={zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]}
-                className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-hover-ghost)] disabled:opacity-35"
-              >
-                <Plus className="h-3 w-3" aria-hidden="true" />
-              </button>
-              {zoom !== 100 && (
                 <button
                   type="button"
-                  onClick={() => setZoom(100)}
-                  aria-label="Reset zoom to 100%"
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[var(--color-text-muted)] hover:bg-[var(--color-hover-ghost)] hover:text-[var(--color-text-heading)]"
+                  aria-label="Zoom out"
+                  onClick={() => {
+                    const idx = ZOOM_STEPS.indexOf(
+                      zoom as (typeof ZOOM_STEPS)[number]
+                    );
+                    if (idx > 0) setZoom(ZOOM_STEPS[idx - 1]);
+                  }}
+                  disabled={zoom <= ZOOM_STEPS[0]}
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-hover-ghost)] disabled:opacity-35"
                 >
-                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                  <Minus className="h-3 w-3" aria-hidden="true" />
                 </button>
-              )}
-              <span
-                aria-hidden="true"
-                className="mx-1 h-3.5 w-px bg-[var(--ed-border)]"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  selectSection(null);
-                  setRightOpen(true);
-                }}
-                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-hover-ghost)] hover:text-[var(--color-text-heading)]"
-              >
-                <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
-                <span>Shell</span>
-              </button>
+                <span className="w-10 text-center font-mono tabular-nums text-[var(--color-text-heading)]">
+                  {zoom}%
+                </span>
+                <button
+                  type="button"
+                  aria-label="Zoom in"
+                  onClick={() => {
+                    const idx = ZOOM_STEPS.indexOf(
+                      zoom as (typeof ZOOM_STEPS)[number]
+                    );
+                    if (idx >= 0 && idx < ZOOM_STEPS.length - 1) {
+                      setZoom(ZOOM_STEPS[idx + 1]);
+                    }
+                  }}
+                  disabled={zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]}
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-hover-ghost)] disabled:opacity-35"
+                >
+                  <Plus className="h-3 w-3" aria-hidden="true" />
+                </button>
+                {zoom !== 100 && (
+                  <button
+                    type="button"
+                    onClick={() => setZoom(100)}
+                    aria-label="Reset zoom to 100%"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[var(--color-text-muted)] hover:bg-[var(--color-hover-ghost)] hover:text-[var(--color-text-heading)]"
+                  >
+                    <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                )}
+                <span
+                  aria-hidden="true"
+                  className="mx-1 h-3.5 w-px bg-[var(--ed-border)]"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    selectSection(null);
+                    setRightOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-hover-ghost)] hover:text-[var(--color-text-heading)]"
+                >
+                  <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
+                  <span>Shell</span>
+                </button>
+              </div>
             </div>
           </main>
 
@@ -892,12 +830,6 @@ export function StudioEditorV2({
               <StudioInspectorPanel
                 document={doc}
                 selectedSection={selectedSection}
-                onFillSlot={(sectionId, variantId) => {
-                  const sec = sortedSections.find((s) => s.id === sectionId);
-                  if (sec) {
-                    handleFillSlotWithDefaults(sectionId, sec.type, variantId);
-                  }
-                }}
                 onSwapVariant={(sectionId, variantId) => {
                   const sec = sortedSections.find((s) => s.id === sectionId);
                   if (sec) {
@@ -951,25 +883,12 @@ export function StudioEditorV2({
                       handleApplyVariantClick(type, variantId);
                       setMobileDrawer(null);
                     }}
-                    onAutoFillEmptySlots={handleAutoFillEmptySlots}
                     onCloseMobile={() => setMobileDrawer(null)}
                   />
                 ) : (
                   <StudioInspectorPanel
                     document={doc}
                     selectedSection={selectedSection}
-                    onFillSlot={(sectionId, variantId) => {
-                      const sec = sortedSections.find(
-                        (s) => s.id === sectionId
-                      );
-                      if (sec) {
-                        handleFillSlotWithDefaults(
-                          sectionId,
-                          sec.type,
-                          variantId
-                        );
-                      }
-                    }}
                     onSwapVariant={(sectionId, variantId) => {
                       const sec = sortedSections.find(
                         (s) => s.id === sectionId
@@ -1001,9 +920,9 @@ export function StudioEditorV2({
       {/* Detached DragOverlay Preview */}
       <DragOverlay dropAnimation={null}>
         {activePaletteDrag ? (
-          <div className="inline-flex items-center gap-2 rounded-lg border border-[var(--ed-selection)] bg-[var(--ed-surface-elevated)] px-3 py-2 text-[12px] font-semibold text-[var(--color-text-heading)] shadow-xl">
+          <div className="inline-flex items-center gap-2 rounded-lg border border-[var(--color-text-heading)] bg-[var(--ed-surface-elevated)] px-3 py-2 text-[12px] font-semibold text-[var(--color-text-heading)] shadow-xl">
             <GripVertical
-              className="h-3.5 w-3.5 text-[var(--ed-selection)]"
+              className="h-3.5 w-3.5 text-[var(--color-text-heading)]"
               aria-hidden="true"
             />
             <span>{activePaletteDrag.label}</span>
