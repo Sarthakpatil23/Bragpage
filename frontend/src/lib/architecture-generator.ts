@@ -136,8 +136,6 @@ export interface GeneratedBlueprint {
   recommendedReason?: string;
   /** Builds a v2 PortfolioDocument with pre-placed shell/nav and empty content slots */
   buildEmptyDocument: (options: BlueprintDocumentOptions) => PortfolioDocument;
-  /** Builds a personalized filled preview document showing how this architecture feels */
-  buildPreviewDocument: (options: BlueprintDocumentOptions) => PortfolioDocument;
 }
 
 interface BlueprintTemplateSpec {
@@ -439,86 +437,6 @@ export function generateArchitectures(input: {
           meta: {
             title: options.title.trim() || "Untitled Portfolio",
             description: `${options.title.trim() || "Personal portfolio"} built with Bragpage`,
-          },
-          theme: {
-            preset: spec.id,
-            mode: options.mode,
-            accentColor: options.accentColor || "#6366f1",
-            fontFamily: spec.fontFamily,
-          },
-          layout: { ...spec.layout },
-          sections,
-        };
-      },
-
-      buildPreviewDocument: (options: BlueprintDocumentOptions) => {
-        const navLinks = buildCappedNavLinks(orderedContentSections);
-        const displayName = (options.brandLabel || options.title || "Alex Rivera").trim();
-        const initials = displayName
-          .split(/\s+/)
-          .filter(Boolean)
-          .slice(0, 2)
-          .map((part) => part[0]?.toUpperCase() ?? "")
-          .join("") || "BP";
-
-        const sections: PortfolioSection[] = [];
-        let order = 0;
-
-        if (spec.navVariant !== "floating-dock") {
-          sections.push(
-            createFilledSection("navigation", spec.navVariant, order++, {
-              props: {
-                brandLabel: displayName,
-                links: navLinks,
-              },
-            })
-          );
-        }
-
-        for (const sectionType of orderedContentSections) {
-          const variantId =
-            spec.recommendedVariants[sectionType] ??
-            SECTION_REGISTRY[sectionType].variants[0]?.id;
-          if (!variantId) continue;
-
-          if (sectionType === "hero") {
-            sections.push(
-              createFilledSection("hero", variantId, order++, {
-                props: {
-                  name: displayName,
-                  avatarInitials: initials,
-                },
-              })
-            );
-          } else if (sectionType === "footer") {
-            sections.push(
-              createFilledSection("footer", variantId, order++, {
-                props: {
-                  leftText: `© ${new Date().getFullYear()} ${displayName}`,
-                },
-              })
-            );
-          } else {
-            sections.push(createFilledSection(sectionType, variantId, order++));
-          }
-        }
-
-        if (spec.navVariant === "floating-dock") {
-          sections.push(
-            createFilledSection("navigation", spec.navVariant, order++, {
-              props: {
-                brandLabel: displayName,
-                links: navLinks,
-              },
-            })
-          );
-        }
-
-        return {
-          schemaVersion: 2,
-          meta: {
-            title: options.title.trim() || `${displayName} Portfolio`,
-            description: `${displayName} personal portfolio`,
           },
           theme: {
             preset: spec.id,

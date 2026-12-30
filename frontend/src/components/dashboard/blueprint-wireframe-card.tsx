@@ -1,20 +1,16 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React from "react";
 import { Check } from "lucide-react";
-import { PortfolioRenderer } from "@/components/renderer/portfolio-renderer";
+import { BlueprintArtboard } from "@/components/dashboard/blueprint-artboard";
 import type { GeneratedBlueprint } from "@/lib/architecture-generator";
 import type { ThemeMode } from "@/types/portfolio";
-
-const CARD_VIRTUAL_WIDTH = 900;
 
 export interface BlueprintWireframeCardProps {
   blueprint: GeneratedBlueprint;
   selected: boolean;
   onSelect: () => void;
   themeMode: ThemeMode;
-  accentColor: string;
-  displayName: string;
 }
 
 export function BlueprintWireframeCard({
@@ -22,38 +18,7 @@ export function BlueprintWireframeCard({
   selected,
   onSelect,
   themeMode,
-  accentColor,
-  displayName,
 }: BlueprintWireframeCardProps) {
-  const stageRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0.34);
-
-  const previewDoc = useMemo(
-    () =>
-      blueprint.buildPreviewDocument({
-        title: `${displayName} Portfolio`,
-        mode: themeMode,
-        accentColor,
-        brandLabel: displayName,
-      }),
-    [blueprint, displayName, themeMode, accentColor]
-  );
-
-  useEffect(() => {
-    const el = stageRef.current;
-    if (!el) return;
-    const measure = () => {
-      if (el.clientWidth > 0) {
-        setScale(el.clientWidth / CARD_VIRTUAL_WIDTH);
-      }
-    };
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
   const isDark = themeMode === "dark";
 
   return (
@@ -73,24 +38,18 @@ export function BlueprintWireframeCard({
         className="sr-only"
       />
 
-      {/* Real Scaled Miniature Portfolio Preview */}
+      {/* Precision Miniature Architectural Blueprint */}
       <div
-        ref={stageRef}
-        className="relative h-[280px] w-full overflow-hidden border-b border-[var(--color-border-hairline)]"
+        className="relative h-[276px] w-full overflow-hidden border-b border-[var(--color-border-hairline)]"
         style={{
           backgroundColor: isDark ? "#0b0b0d" : "#fafafa",
         }}
       >
-        <div
-          className="pointer-events-none select-none"
-          style={{
-            width: `${CARD_VIRTUAL_WIDTH}px`,
-            transform: `scale(${scale})`,
-            transformOrigin: "top left",
-          }}
-        >
-          <PortfolioRenderer document={previewDoc} mode="editor" />
-        </div>
+        <BlueprintArtboard
+          blueprint={blueprint}
+          themeMode={themeMode}
+          compact
+        />
 
         <div
           aria-hidden="true"

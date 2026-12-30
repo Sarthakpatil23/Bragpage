@@ -51,14 +51,18 @@ function QuietToggleChip({
   label,
   checked,
   onToggle,
+  onHover,
 }: {
   type: SectionType;
   label: string;
   checked: boolean;
   onToggle: () => void;
+  onHover: (hovered: boolean) => void;
 }) {
   return (
     <label
+      onMouseEnter={() => onHover(true)}
+      onMouseLeave={() => onHover(false)}
       className={`group inline-flex min-h-10 cursor-pointer items-center justify-between gap-2 rounded-[9px] border px-3 py-2 text-[13px] transition-[transform,border-color,background-color,color,box-shadow] duration-150 ease-[var(--ease-out-ui)] active:scale-[0.97] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--color-text-heading)] ${
         checked
           ? "border-[var(--color-text-heading)]/55 bg-[var(--dash-card-bg)] font-medium text-[var(--color-text-heading)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
@@ -117,6 +121,7 @@ export function BuildFromScratchView() {
     return `${baseName} Portfolio`;
   });
   const [themeMode, setThemeMode] = useState<ThemeMode>("dark");
+  const [hoveredSection, setHoveredSection] = useState<SectionType | null>(null);
 
   const [step1Error, setStep1Error] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -388,6 +393,9 @@ export function BuildFromScratchView() {
                       label={item.label}
                       checked={selectedSet.has(item.type)}
                       onToggle={() => toggleSection(item.type)}
+                      onHover={(hovered) =>
+                        setHoveredSection(hovered ? item.type : null)
+                      }
                     />
                   ))}
                 </div>
@@ -414,15 +422,18 @@ export function BuildFromScratchView() {
             </form>
           </div>
 
-          {/* Right Half: Quiet Recessed Live Portfolio Preview */}
+          {/* Right Half: Architectural CAD Blueprint Preview */}
           <div className="border-t border-[var(--color-border-hairline)] bg-[var(--dash-sidebar-bg)] lg:border-s lg:border-t-0">
             <LiveBlueprintPreview
               blueprints={blueprints}
               activeArchId={selectedArchId}
               onSelectArch={setSelectedArchId}
               themeMode={themeMode}
-              accentColor="#6366f1"
-              displayName={user.display_name || user.username}
+              highlightedSection={hoveredSection}
+              onRemoveSection={(type) => {
+                if (selectedSections.length <= 2) return;
+                toggleSection(type);
+              }}
             />
           </div>
         </main>
@@ -486,8 +497,6 @@ export function BuildFromScratchView() {
                     selected={selectedArchId === blueprint.id}
                     onSelect={() => setSelectedArchId(blueprint.id)}
                     themeMode={themeMode}
-                    accentColor="#6366f1"
-                    displayName={user.display_name || user.username}
                   />
                 ))}
               </div>
